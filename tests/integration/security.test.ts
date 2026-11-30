@@ -82,15 +82,15 @@ describe('security fixes', () => {
       expect((await getTestAgent().get('/api/auth/me')).status).toBe(200)
     })
 
-    it('slows down repeated wrong passwords', async () => {
+    it('never locks a user out after wrong passwords', async () => {
       const client = newTestAgent()
-      for (let attempt = 0; attempt < 5; attempt += 1) {
+      for (let attempt = 0; attempt < 8; attempt += 1) {
         const wrong = await client.post('/api/auth/login').send({ username: 'admin', password: `nope-${attempt}` })
         expect(wrong.status).toBe(401)
+        expect(wrong.body.error).toBe('Invalid username or password')
       }
-      const locked = await client.post('/api/auth/login').send({ username: 'admin', password: 'admin123' })
-      expect(locked.status).toBe(429)
-      expect(locked.headers['retry-after']).toBeTruthy()
+      const right = await client.post('/api/auth/login').send({ username: 'admin', password: 'admin123' })
+      expect(right.status).toBe(200)
     })
 
     it('answers normally when another app left a malformed cookie', async () => {

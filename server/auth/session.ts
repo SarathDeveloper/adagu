@@ -1,6 +1,5 @@
 import { randomBytes } from 'node:crypto'
 import type { UserRole } from '@shared/types'
-import { resetLoginThrottleForTests } from './loginThrottle'
 
 export const SESSION_COOKIE = 'pawndesk_session'
 export const SESSION_TTL_MS = 12 * 60 * 60 * 1000
@@ -72,7 +71,6 @@ export function clearAllSessions(): void {
 
 export function clearAllSessionsForTests(): void {
   clearAllSessions()
-  resetLoginThrottleForTests()
 }
 
 export function sessionCookieValue(sessionId: string): string {

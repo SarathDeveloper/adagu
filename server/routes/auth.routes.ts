@@ -4,11 +4,6 @@ import { getDatabase } from '../db'
 import { asyncHandler, HttpError, parseBody } from '../lib/http'
 import { burnPasswordCheck, hashPasswordToHex, verifyPasswordAsync } from '../auth/password'
 import {
-  loginRetryAfterSeconds,
-  recordLoginFailure,
-  recordLoginSuccess,
-} from '../auth/loginThrottle'
-import {
   clearSessionCookieValue,
   createSession,
   destroySession,
@@ -26,15 +21,8 @@ router.post(
   '/login',
   asyncHandler(async (req, res) => {
     const input = parseBody(loginSchema, req.body)
-    const address = req.socket.remoteAddress
-    const waitSeconds = loginRetryAfterSeconds(input.username, address)
-    if (waitSeconds > 0) {
-      res.setHeader('Retry-After', String(waitSeconds))
-      throw new HttpError(
-        429,
-        `Too many failed sign-in attempts. Try again in ${waitSeconds} seconds.`,
-      )
-    }
+    // No lockout after wrong passwords: staff mistype at the counter, and a
+    // wait only gets in their way. The API only answers on this computer.
     const db = getDatabase()
     const row = findUserByUsername(db, input.username)
     const valid =
@@ -42,10 +30,8 @@ router.post(
         ? await verifyPasswordAsync(input.password, row.password_hash, row.password_salt)
         : (await burnPasswordCheck(input.password), false)
     if (!row || !valid) {
-      recordLoginFailure(input.username, address)
       throw new HttpError(401, 'Invalid username or password')
     }
-    recordLoginSuccess(input.username)
     const session = createSession({ id: row.id, username: row.username, role: row.role })
     res.setHeader('Set-Cookie', sessionCookieValue(session.id))
     res.json(mapUser(db, row))
