@@ -326,6 +326,15 @@ fn open_main_window(app: &AppHandle, url: &str, api_port: Option<u16>) -> Result
     }
 
     let window = builder.build().map_err(|error| error.to_string())?;
+    // The API listens on a new random port every launch, so nothing cached by
+    // an earlier launch can be used again. Earlier builds cached customer
+    // KYC scans and pledge photos for a year; clearing on every start removes
+    // those and anything left behind by a crash. Nobody is signed in yet, so no
+    // session is lost.
+    if let Err(error) = window.clear_all_browsing_data() {
+        // Not fatal: KYC files are served no-store, so nothing new is cached.
+        eprintln!("Could not clear the webview cache: {error}");
+    }
     // Watch the WebView2 processes so a renderer that dies is logged and
     // recovered instead of leaving a blank window.
     recovery::attach_renderer_guard(app, &window, api_port);

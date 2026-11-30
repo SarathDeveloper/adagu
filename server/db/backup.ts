@@ -31,6 +31,7 @@ import { getBackupsDir, getDataDir, getUploadsDir } from '../lib/paths'
 import { sqliteNativeOptions } from '../lib/sqliteNative'
 import { HttpError } from '../lib/http'
 import { logDiagnostic, logInfo } from '../lib/logger'
+import { prepareKycProtection, recoverKycKeysFromWraps } from '../lib/kycCrypto'
 import { closeDatabase, getDatabase, getDbPath, initDatabase } from './index'
 import { excelPathFor, writeExcelBackupFromSqliteFile } from './excelBackup'
 import { getAppVersion } from '../lib/appPaths'
@@ -225,6 +226,9 @@ export async function decryptBackupToTemp(
         if (adoptBackupKey(unlocked.dek, unlocked.wraps)) {
           logInfo('backup', "Adopted the restored backup's encryption key on this computer")
         }
+        // The restored database carries its KYC keys wrapped by this backup's
+        // data key. Recover them even when this computer keeps its own backup key.
+        recoverKycKeysFromWraps(getDatabase(), unlocked.dek)
       },
     }
   } catch (error) {
@@ -1011,6 +1015,15 @@ async function runRestore(
   await restoreShopImages(offsiteDir)
   if (uploadsDir) {
     await copyNewFiles(uploadsDir, getUploadsDir(), 'Backup photo could not be restored')
+  }
+  try {
+    // An older backup, or one from the full JewelTrackerPro app, brings plain
+    // Aadhaar/PAN values and KYC files; encrypt them now. Values sealed on a
+    // computer whose key could not be recovered stay locked and are counted
+    // on the Backup screen.
+    prepareKycProtection(getDatabase())
+  } catch (error) {
+    logDiagnostic('backup', 'Restored customer KYC data could not be encrypted', error)
   }
   // Sessions hold user ids from the old database. In the restored one the same
   // id may be someone else, or the same person with a different role, so

@@ -10,6 +10,7 @@ import {
   exportFullBackupSchema,
   inspectBackupSchema,
   restoreBackupNameSchema,
+  unlockBackupEncryptionSchema,
 } from '@shared/schemas'
 import {
   allowFullBackupEntry,
@@ -33,7 +34,12 @@ import {
   writeDatabaseExport,
   writeFullBackup,
 } from '../db/backup'
-import { changeBackupPassword, enableBackupEncryption, getBackupEncryptionStatus } from '../db/backupKey'
+import {
+  changeBackupPassword,
+  enableBackupEncryption,
+  getBackupEncryptionStatus,
+  unlockBackupEncryption,
+} from '../db/backupKey'
 import { ENCRYPTED_SUFFIX } from '../lib/backupCrypto'
 import { extractZipFile, isZipFile } from '../lib/zip'
 import { writeExcelBackupFromDatabaseYielding } from '../db/excelBackup'
@@ -78,7 +84,7 @@ router.get(
 router.get(
   '/encryption',
   asyncHandler((_req, res) => {
-    res.json(getBackupEncryptionStatus())
+    res.json(getBackupEncryptionStatus(getDatabase()))
   }),
 )
 
@@ -88,7 +94,18 @@ router.post(
   adminOnly,
   asyncHandler(async (req, res) => {
     const { password } = parseBody(enableBackupEncryptionSchema, req.body)
-    res.json(await enableBackupEncryption(password))
+    res.json(await enableBackupEncryption(getDatabase(), password))
+  }),
+)
+
+/** Puts the backup key back in this computer's secure store, and with it the customer KYC keys. */
+router.post(
+  '/encryption/unlock',
+  adminOnly,
+  asyncHandler(async (req, res) => {
+    const input = parseBody(unlockBackupEncryptionSchema, req.body)
+    await unlockBackupEncryption(getDatabase(), { password: input.password, recoveryKey: input.recoveryKey })
+    res.json(getBackupEncryptionStatus(getDatabase()))
   }),
 )
 
@@ -101,7 +118,7 @@ router.put(
       { password: input.currentPassword, recoveryKey: input.recoveryKey },
       input.newPassword,
     )
-    res.json(getBackupEncryptionStatus())
+    res.json(getBackupEncryptionStatus(getDatabase()))
   }),
 )
 

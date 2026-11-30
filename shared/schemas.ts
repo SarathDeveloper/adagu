@@ -472,6 +472,15 @@ export const changeBackupPasswordSchema = z
     message: 'Enter the current backup password or the recovery key',
   })
 
+export const unlockBackupEncryptionSchema = z
+  .object({
+    password: z.string().max(200).optional(),
+    recoveryKey: z.string().max(100).optional(),
+  })
+  .refine((value) => Boolean(value.password || value.recoveryKey), {
+    message: 'Enter the backup password or the recovery key',
+  })
+
 export const backupSettingsSchema = z.object({
   frequency: z.enum(['daily', 'weekly']),
   time: z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, 'Time must be HH:mm'),

@@ -1,5 +1,6 @@
 import type Database from 'better-sqlite3'
 import { roundMoney } from '@shared/billing/pricing'
+import { displayValue } from '../lib/kycCrypto'
 import type {
   Customer,
   DashboardAttentionRow,
@@ -185,8 +186,8 @@ function mapCustomer(row: CustomerRow): Customer {
     guardianName: row.guardian_name ?? '',
     notes: row.notes,
     gstin: row.gstin ?? '',
-    aadhaar: row.aadhaar ?? '',
-    pan: row.pan ?? '',
+    aadhaar: displayValue(row.aadhaar, 'aadhaar'),
+    pan: displayValue(row.pan, 'pan'),
     idProofType: row.id_proof_type ?? '',
     createdAt: row.created_at,
   }

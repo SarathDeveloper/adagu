@@ -419,7 +419,9 @@ This tab has two cards.
 1. Enter a backup password of at least 8 characters, twice, and choose **Turn on encryption**.
 2. A **recovery key** appears, eight groups of four letters and numbers. **Print it or write it down** and keep it away from the backup drive. It is shown only once. If the backup password is forgotten, the recovery key is the only other way to open an encrypted backup.
 
-After that, encrypted files end in `.pdenc`. **Restore from File** on this computer opens them without asking. On a new computer it asks for the backup password or the recovery key. **Change backup password** needs the current password or the recovery key; older backups still open with the old password or the recovery key. **Export Excel** stays readable so it can be opened in Excel, so keep that file safe.
+After that, encrypted files end in `.pdenc`. **Restore from File** on this computer opens them without asking. On a new computer it asks for the backup password or the recovery key. **Change backup password** needs the current password or the recovery key; older backups still open with the old password or the recovery key. **Export Excel** stays readable so it can be opened in Excel; it shows only the last four characters of Aadhaar and PAN, but keep it safe.
+
+**Customer KYC on this computer.** Aadhaar and PAN numbers, Aadhaar/PAN scans, customer photos and pledge item photos are always stored encrypted. The key is kept by Windows (or the macOS Keychain) for the signed-in user, not in the app's data folder, so a copy of that folder cannot be read on another computer. Scans and photos open only for a signed-in user with Customers or Adagu access. To move the shop to a new computer, turn on backup encryption first and use **Full Backup**, then restore it there with the backup password: Aadhaar, PAN, scans and photos all come across. If the data folder was copied by hand instead, **Settings → Backup** asks for the backup password or recovery key to **Unlock**; without backup encryption, Aadhaar/PAN and scans from the old computer cannot be read on the new one.
 
 ### Data
 

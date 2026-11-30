@@ -7,6 +7,7 @@ release
 data
 src-tauri/target
 src-tauri/gen
+src-tauri/tauri.windows-sign.conf.json
 src-tauri/resources/migrations/*.sql
 src-tauri/binaries/*.exe
 src-tauri/binaries/*.node

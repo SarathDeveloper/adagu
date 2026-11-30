@@ -7,8 +7,10 @@
 #      release. Shops only see an update once it is published.
 #
 # Needs repository secrets TAURI_SIGNING_PRIVATE_KEY and
-# TAURI_SIGNING_PRIVATE_KEY_PASSWORD (the update signing key, not an
-# Authenticode/Apple certificate).
+# TAURI_SIGNING_PRIVATE_KEY_PASSWORD (the update signing key), and for the
+# Windows Authenticode signature SSLDOTCOM_USERNAME, SSLDOTCOM_PASSWORD,
+# SSLDOTCOM_CREDENTIAL_ID and SSLDOTCOM_TOTP_SECRET (see README.md,
+# "Windows code signing").
 name: Release
 
 on:
@@ -49,7 +51,8 @@ jobs:
             bundles: |
               src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*-setup.exe
               src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*-setup.exe.sig
-          - os: macos-14
+          # macos-14 images were retired; the v1.0.1 run failed on it.
+          - os: macos-15
             script: release:mac
             target: aarch64-apple-darwin
             bundles: |
@@ -70,10 +73,29 @@ jobs:
         with:
           workspaces: src-tauri
       - run: npm ci
+      # SSL.com's CodeSignTool (bundles its own Java and is set up for the
+      # production eSigner service). The URL always serves the current version.
+      - name: Fetch CodeSignTool
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'CodeSignTool.zip'
+          $dest = Join-Path $env:RUNNER_TEMP 'CodeSignTool'
+          Invoke-WebRequest -Uri 'https://www.ssl.com/download/codesigntool-for-windows/' -OutFile $zip
+          Expand-Archive -Path $zip -DestinationPath $dest -Force
+          $bat = Get-ChildItem -Path $dest -Recurse -Filter 'CodeSignTool.bat' | Select-Object -First 1
+          if (-not $bat) { throw 'CodeSignTool.bat was not found in the download' }
+          $dir = $bat.DirectoryName
+          "CODESIGNTOOL_DIR=$dir" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Get-ChildItem -Path $dir -Recurse -Depth 1 | Select-Object -ExpandProperty FullName
       - run: npm run ${{ matrix.script }}
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          SSLDOTCOM_USERNAME: ${{ secrets.SSLDOTCOM_USERNAME }}
+          SSLDOTCOM_PASSWORD: ${{ secrets.SSLDOTCOM_PASSWORD }}
+          SSLDOTCOM_CREDENTIAL_ID: ${{ secrets.SSLDOTCOM_CREDENTIAL_ID }}
+          SSLDOTCOM_TOTP_SECRET: ${{ secrets.SSLDOTCOM_TOTP_SECRET }}
       - uses: actions/upload-artifact@v4
         with:
           name: bundle-${{ matrix.target }}

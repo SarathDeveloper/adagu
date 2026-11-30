@@ -6,6 +6,8 @@ import { logInfo } from '../lib/logger'
 import { getDataDir } from '../lib/paths'
 import { sqliteNativeOptions } from '../lib/sqliteNative'
 import { getMigrations } from './migrations'
+import { migrateBackupKeyFile } from './backupKey'
+import { prepareKycProtection } from '../lib/kycCrypto'
 import { writePremigrateSnapshot } from './snapshot'
 import { backfillLegacyPledgePayments } from '../pledges/backfill'
 
@@ -155,6 +157,9 @@ export function initDatabase(): Database.Database {
   db.pragma('foreign_keys = ON')
   runMigrations(db)
   backfillLegacyPledgePayments(db)
+  // Before the KYC step, so the backup key's wraps of the KYC keys can be written.
+  migrateBackupKeyFile()
+  prepareKycProtection(db)
   if (process.env.PAWNDESK_E2E === '1') {
     seedE2eAdmin(db)
   } else {

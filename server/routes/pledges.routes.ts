@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { extname } from 'node:path'
+import { join } from 'node:path'
 import { Router } from 'express'
 import multer from 'multer'
 import {
@@ -51,6 +51,8 @@ import { getDatabase } from '../db'
 import { syncDueEntryForPledge } from '../dues/pledgeSync'
 import { asyncHandler, HttpError, parseBody, parseIdParam, parsePaging, queryString } from '../lib/http'
 import { getUploadsDir } from '../lib/paths'
+import { displayValue, writeSealedFile } from '../lib/kycCrypto'
+import { sniffUploadBuffer } from '../customers/documents'
 import { loadShopSettings } from '../lib/settingsStore'
 import { loadPledgeAuction } from '../pledges/auctions'
 import { loadPledgeCore, loadPledgePayments } from '../pledges/ledger'
@@ -66,14 +68,9 @@ const router = Router()
 const MAX_PHOTO_BYTES = 2 * 1024 * 1024
 
 const photoUpload = multer({
-  storage: multer.diskStorage({
-    destination: (_req, _file, cb) => cb(null, getUploadsDir()),
-    filename: (_req, file, cb) => {
-      const ext = extname(file.originalname).toLowerCase()
-      const safeExt = ext === '.jpeg' || ext === '.jpg' || ext === '.png' ? ext : '.png'
-      cb(null, `${randomUUID()}${safeExt}`)
-    },
-  }),
+  // Held in memory and written encrypted: photos of a customer's jewellery are
+  // as sensitive as their KYC scans.
+  storage: multer.memoryStorage(),
   limits: { fileSize: MAX_PHOTO_BYTES },
   fileFilter: (_req, file, cb) => {
     if (!/^image\/(png|jpe?g)$/i.test(file.mimetype)) {
@@ -194,8 +191,8 @@ function mapPledge(db: ReturnType<typeof getDatabase>, row: PledgeRow): Pledge {
     customerPhone: row.customer_phone,
     customerAddress: row.customer_address ?? '',
     guardianName: row.guardian_name ?? '',
-    customerAadhaar: row.customer_aadhaar ?? '',
-    customerPan: row.customer_pan ?? '',
+    customerAadhaar: displayValue(row.customer_aadhaar, 'aadhaar'),
+    customerPan: displayValue(row.customer_pan, 'pan'),
     customerIdProofType: row.customer_id_proof_type ?? '',
     receiptNo: row.receipt_no,
     pledgeDate: row.pledge_date,
@@ -810,7 +807,13 @@ router.post(
     const kind = pledgePhotoKindSchema.parse(
       (typeof req.body?.kind === 'string' && req.body.kind.trim()) || 'item',
     ) as PledgePhotoKind
-    res.status(201).json(addPledgePhoto(db, id, kind, `/uploads/${req.file.filename}`))
+    const sniffed = sniffUploadBuffer(req.file.buffer)
+    if (sniffed !== 'image/png' && sniffed !== 'image/jpeg') {
+      throw new HttpError(400, 'Photo must be PNG or JPEG')
+    }
+    const fileName = `${randomUUID()}${sniffed === 'image/png' ? '.png' : '.jpg'}`
+    writeSealedFile(join(getUploadsDir(), fileName), req.file.buffer)
+    res.status(201).json(addPledgePhoto(db, id, kind, `/uploads/${fileName}`))
   }),
 )
 

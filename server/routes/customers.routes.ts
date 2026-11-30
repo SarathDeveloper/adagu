@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto'
-import { renameSync, unlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import { Router } from 'express'
 import multer from 'multer'
@@ -13,10 +12,11 @@ import {
   loadCustomerDocuments,
   loadCustomerNotes,
   removeUploadFile,
-  sniffUploadType,
+  sniffUploadBuffer,
 } from '../customers/documents'
 import { getDatabase } from '../db'
 import { asyncHandler, HttpError, parseBody, parseIdParam } from '../lib/http'
+import { displayValue, sealForSave, sealValue, writeSealedFile } from '../lib/kycCrypto'
 import { getUploadsDir } from '../lib/paths'
 
 const router = Router()
@@ -31,11 +31,9 @@ const EXTENSION_BY_TYPE = {
 } as const
 
 const documentUpload = multer({
-  storage: multer.diskStorage({
-    destination: (_req, _file, cb) => cb(null, getUploadsDir()),
-    // Renamed to the extension of the content once it has been checked.
-    filename: (_req, _file, cb) => cb(null, `${randomUUID()}.upload`),
-  }),
+  // Kept in memory and written to disk already encrypted, so a plain Aadhaar or
+  // PAN scan never touches the disk.
+  storage: multer.memoryStorage(),
   limits: { fileSize: MAX_DOCUMENT_BYTES, files: 1 },
   fileFilter: (_req, file, cb) => {
     if (!/^(image\/(png|jpe?g)|application\/pdf)$/i.test(file.mimetype)) {
@@ -45,14 +43,6 @@ const documentUpload = multer({
     cb(null, true)
   },
 })
-
-function discardUpload(fullPath: string): void {
-  try {
-    unlinkSync(fullPath)
-  } catch {
-    // Nothing else to do; an orphaned temp file is harmless.
-  }
-}
 
 function assertCustomerExists(id: number): void {
   const row = getDatabase().prepare('SELECT id FROM customers WHERE id = ?').get(id)
@@ -84,8 +74,8 @@ function mapCustomer(row: CustomerRow): Customer {
     guardianName: row.guardian_name ?? '',
     notes: row.notes,
     gstin: row.gstin ?? '',
-    aadhaar: row.aadhaar ?? '',
-    pan: row.pan ?? '',
+    aadhaar: displayValue(row.aadhaar, 'aadhaar'),
+    pan: displayValue(row.pan, 'pan'),
     idProofType: row.id_proof_type ?? '',
     createdAt: row.created_at,
   }
@@ -140,8 +130,8 @@ router.post(
         input.guardianName ?? '',
         input.notes ?? '',
         input.gstin ?? '',
-        input.aadhaar ?? '',
-        input.pan ?? '',
+        sealValue(input.aadhaar ?? '', 'aadhaar'),
+        sealValue(input.pan ?? '', 'pan'),
         input.idProofType ?? '',
       )
     const customerId = Number(result.lastInsertRowid)
@@ -160,8 +150,8 @@ router.put(
     const id = parseIdParam(req.params.id)
     const input = parseBody(customerInputSchema, req.body) as CustomerInput
     const db = getDatabase()
-    const existing = db.prepare('SELECT id FROM customers WHERE id = ?').get(id) as
-      | { id: number }
+    const existing = db.prepare('SELECT id, aadhaar, pan FROM customers WHERE id = ?').get(id) as
+      | { id: number; aadhaar: string; pan: string }
       | undefined
     if (!existing) {
       throw new Error('Customer not found')
@@ -175,8 +165,8 @@ router.put(
       input.guardianName ?? '',
       input.notes ?? '',
       input.gstin ?? '',
-      input.aadhaar ?? '',
-      input.pan ?? '',
+      sealForSave(input.aadhaar ?? '', existing.aadhaar, 'aadhaar'),
+      sealForSave(input.pan ?? '', existing.pan, 'pan'),
       input.idProofType ?? '',
       id,
     )
@@ -234,41 +224,36 @@ router.post(
   documentUpload.single('file'),
   asyncHandler((req, res) => {
     const file = req.file
+    const id = parseIdParam(req.params.id)
+    assertCustomerExists(id)
+    if (!file) {
+      throw new HttpError(400, 'File is required')
+    }
+    const kind = customerDocumentKindSchema.parse(
+      typeof req.body?.kind === 'string' ? req.body.kind.trim() : '',
+    ) as CustomerDocumentKind
+    const sniffed = sniffUploadBuffer(file.buffer)
+    if (!sniffed) {
+      throw new HttpError(400, 'File must be PNG, JPEG or PDF')
+    }
+    if (kind === 'photo' && sniffed === 'application/pdf') {
+      throw new HttpError(400, 'Photo must be PNG or JPEG')
+    }
+    const fileName = `${randomUUID()}${EXTENSION_BY_TYPE[sniffed]}`
+    writeSealedFile(join(getUploadsDir(), fileName), file.buffer)
+    const db = getDatabase()
     try {
-      const id = parseIdParam(req.params.id)
-      assertCustomerExists(id)
-      if (!file) {
-        throw new HttpError(400, 'File is required')
-      }
-      const kind = customerDocumentKindSchema.parse(
-        typeof req.body?.kind === 'string' ? req.body.kind.trim() : '',
-      ) as CustomerDocumentKind
-      const sniffed = sniffUploadType(file.path)
-      if (!sniffed) {
-        throw new HttpError(400, 'File must be PNG, JPEG or PDF')
-      }
-      if (kind === 'photo' && sniffed === 'application/pdf') {
-        throw new HttpError(400, 'Photo must be PNG or JPEG')
-      }
-      const fileName = file.filename.replace(/\.upload$/, EXTENSION_BY_TYPE[sniffed])
-      renameSync(file.path, join(getUploadsDir(), fileName))
-      const db = getDatabase()
-      try {
-        const { document, replaced } = db.transaction(() =>
-          addCustomerDocument(db, id, kind, {
-            path: `/uploads/${fileName}`,
-            mimeType: sniffed,
-            originalName: file.originalname,
-          }),
-        )()
-        for (const path of replaced) removeUploadFile(path)
-        res.status(201).json(document)
-      } catch (error) {
-        removeUploadFile(`/uploads/${fileName}`)
-        throw error
-      }
+      const { document, replaced } = db.transaction(() =>
+        addCustomerDocument(db, id, kind, {
+          path: `/uploads/${fileName}`,
+          mimeType: sniffed,
+          originalName: file.originalname,
+        }),
+      )()
+      for (const path of replaced) removeUploadFile(path)
+      res.status(201).json(document)
     } catch (error) {
-      if (file) discardUpload(file.path)
+      removeUploadFile(`/uploads/${fileName}`)
       throw error
     }
   }),

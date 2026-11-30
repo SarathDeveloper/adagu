@@ -58,6 +58,9 @@ router.post(
     const cookies = parseCookies(req.headers.cookie)
     destroySession(cookies[SESSION_COOKIE])
     res.setHeader('Set-Cookie', clearSessionCookieValue())
+    // Drop anything the webview cached for this origin. KYC files are sent
+    // no-store, but builds before that cached them for a year.
+    res.setHeader('Clear-Site-Data', '"cache"')
     res.status(204).end()
   }),
 )

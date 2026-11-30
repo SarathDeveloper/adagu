@@ -1,5 +1,6 @@
 // Refuses a release build that shops could not update from, before the long
-// build starts: versions out of step, no updater key, or no signing key.
+// build starts: versions out of step, no updater key, no signing key, or (on
+// Windows) no code-signing certificate.
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -31,6 +32,23 @@ if (!conf.plugins?.updater?.pubkey?.trim()) {
 
 if (!process.env.TAURI_SIGNING_PRIVATE_KEY) {
   problems.push('TAURI_SIGNING_PRIVATE_KEY is not set, so the update files cannot be signed.')
+}
+
+// Windows releases must be Authenticode-signed, or SmartScreen warns on every
+// install. scripts/sign-windows.mjs uses the same names.
+if (process.platform === 'win32') {
+  const missing = [
+    'SSLDOTCOM_USERNAME',
+    'SSLDOTCOM_PASSWORD',
+    'SSLDOTCOM_CREDENTIAL_ID',
+    'SSLDOTCOM_TOTP_SECRET',
+    'CODESIGNTOOL_DIR',
+  ].filter((name) => !process.env[name])
+  if (missing.length) {
+    problems.push(
+      `Windows code signing is not set up (missing ${missing.join(', ')}). See "Windows code signing" in README.md.`,
+    )
+  }
 }
 
 if (problems.length) {

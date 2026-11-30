@@ -1,4 +1,5 @@
 import Database from 'better-sqlite3'
+import { maskedValue } from '../lib/kycCrypto'
 import { sqliteNativeOptions } from '../lib/sqliteNative'
 import { writeXlsxFile, type ExcelSheet } from '../lib/xlsxWorkbook'
 
@@ -10,7 +11,7 @@ export function listUserTables(db: Database.Database): string[] {
   const rows = db
     .prepare(
       `SELECT name FROM sqlite_master
-       WHERE type = 'table' AND name NOT LIKE 'sqlite_%'
+       WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name <> 'kyc_key_wraps'
        ORDER BY name`,
     )
     .all() as { name: string }[]
@@ -28,7 +29,16 @@ export function readTableSheet(db: Database.Database, table: string): ExcelSheet
   const columns = info.map((col) => col.name)
   const rawRows = db.prepare(`SELECT * FROM ${quoteIdent(table)}`).raw(true).all() as unknown[][]
   const rows = rawRows.map((row) =>
-    row.map((value, index) => (REDACTED_COLUMNS.has(columns[index] ?? '') ? '' : value)),
+    row.map((value, index) => {
+      const column = columns[index] ?? ''
+      if (REDACTED_COLUMNS.has(column)) return ''
+      // The workbook is never encrypted (it has to open in Excel), so it only
+      // carries the last four characters of Aadhaar and PAN.
+      if (table === 'customers' && (column === 'aadhaar' || column === 'pan')) {
+        return value ? maskedValue(String(value), column) : ''
+      }
+      return value
+    }),
   )
   return { name: table, columns, rows }
 }

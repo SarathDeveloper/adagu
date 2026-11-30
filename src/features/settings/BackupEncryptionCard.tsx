@@ -114,6 +114,27 @@ export function BackupEncryptionCard({ onChanged }: { onChanged: () => void }) {
     }
   }
 
+  async function unlock() {
+    if (!current.trim()) {
+      setError(useRecovery ? 'Enter the recovery key' : 'Enter the backup password')
+      return
+    }
+    setBusy(true)
+    try {
+      setStatus(
+        await api.unlockBackupEncryption(useRecovery ? { recoveryKey: current } : { password: current }),
+      )
+      resetFields()
+      setError(null)
+      showToast('Backup encryption unlocked', 'success')
+      onChanged()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not unlock backup encryption')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function copyKey() {
     if (!recoveryKey) return
     try {
@@ -162,12 +183,28 @@ export function BackupEncryptionCard({ onChanged }: { onChanged: () => void }) {
             Backups that leave this computer hold customer Aadhaar and PAN details. With encryption on,
             the off-machine copy (database, Excel workbook and customer photos), Export Copy and Full
             Backup are locked with a backup password. Backups kept inside this computer&apos;s app data
-            folder stay as they are. Export Excel stays readable so it can be opened in Excel.
+            folder stay as they are. Export Excel stays readable so it can be opened in Excel, and shows
+            only the last four characters of Aadhaar and PAN.
+          </p>
+          <p className="muted settings-card-subtitle">
+            On this computer, Aadhaar and PAN numbers and the KYC scans and pledge photos are always
+            stored encrypted, with a key kept in the operating system&apos;s secure store. Turn on backup
+            encryption so they can also be restored on a new computer.
           </p>
         </div>
       </div>
 
       {error && <div className="error-banner">{error}</div>}
+
+      {status && status.lockedKycCustomers > 0 && (
+        <div className="error-banner" data-testid="kyc-locked-banner">
+          Aadhaar/PAN for {status.lockedKycCustomers} customer{status.lockedKycCustomers === 1 ? '' : 's'} were
+          encrypted on another computer and cannot be read here.{' '}
+          {status.locked
+            ? 'Unlock backup encryption below with the backup password or recovery key.'
+            : 'Restore an encrypted backup made on that computer to bring their keys across.'}
+        </div>
+      )}
 
       {!status ? null : !status.enabled ? (
         <>
@@ -180,6 +217,42 @@ export function BackupEncryptionCard({ onChanged }: { onChanged: () => void }) {
             <KeyRound size={16} strokeWidth={1.75} aria-hidden />
             Turn on encryption
           </button>
+        </>
+      ) : status.locked ? (
+        <>
+          <p className="muted">
+            Encryption is <strong>on</strong>, but this computer does not have its key any more (the app
+            data folder was moved to another computer or Windows user). Enter the backup password or the
+            recovery key to unlock it. Until then, backups cannot be copied off this computer.
+          </p>
+          <label className="backup-offsite-path-label">
+            {useRecovery ? 'Recovery key' : 'Backup password'}
+            <input
+              className="input"
+              type={useRecovery ? 'text' : 'password'}
+              autoComplete="off"
+              value={current}
+              disabled={busy}
+              onChange={(event) => setCurrent(event.target.value)}
+            />
+          </label>
+          <div className="backup-offsite-actions">
+            <button type="button" className="btn settings-save-btn" data-entry-save="" disabled={busy} onClick={() => void unlock()}>
+              <KeyRound size={16} strokeWidth={1.75} aria-hidden />
+              Unlock
+            </button>
+            <button
+              type="button"
+              className="btn ghost"
+              disabled={busy}
+              onClick={() => {
+                setUseRecovery((value) => !value)
+                setCurrent('')
+              }}
+            >
+              {useRecovery ? 'Use the backup password instead' : 'Use the recovery key'}
+            </button>
+          </div>
         </>
       ) : (
         <>

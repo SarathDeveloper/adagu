@@ -61,26 +61,32 @@ export function loadCustomerDocuments(db: Database.Database, customerId: number)
   return rows.map(mapDocument)
 }
 
+export type UploadType = 'image/png' | 'image/jpeg' | 'application/pdf'
+
 /**
- * What the file's first bytes say it is. The browser-supplied MIME type is only
- * a hint, so the stored type always comes from the content.
+ * What the content's first bytes say it is. The browser-supplied MIME type is
+ * only a hint, so the stored type always comes from the content.
  */
-export function sniffUploadType(filePath: string): 'image/png' | 'image/jpeg' | 'application/pdf' | null {
+export function sniffUploadBuffer(header: Buffer): UploadType | null {
+  if (header.length >= 8 && header.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) {
+    return 'image/png'
+  }
+  if (header.length >= 3 && header[0] === 0xff && header[1] === 0xd8 && header[2] === 0xff) {
+    return 'image/jpeg'
+  }
+  if (header.length >= 5 && header.subarray(0, 5).toString('latin1') === '%PDF-') {
+    return 'application/pdf'
+  }
+  return null
+}
+
+export function sniffUploadType(filePath: string): UploadType | null {
   const header = Buffer.alloc(8)
   let fd: number | null = null
   try {
     fd = openSync(filePath, 'r')
     const read = readSync(fd, header, 0, header.length, 0)
-    if (read >= 8 && header.equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) {
-      return 'image/png'
-    }
-    if (read >= 3 && header[0] === 0xff && header[1] === 0xd8 && header[2] === 0xff) {
-      return 'image/jpeg'
-    }
-    if (read >= 5 && header.subarray(0, 5).toString('latin1') === '%PDF-') {
-      return 'application/pdf'
-    }
-    return null
+    return sniffUploadBuffer(header.subarray(0, read))
   } catch {
     return null
   } finally {

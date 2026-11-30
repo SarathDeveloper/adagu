@@ -126,6 +126,26 @@ Each release:
 
 Only versions built after step 2 of the setup carry the key, so shops on an older build need one manual install of a keyed version first.
 
+## Windows code signing
+
+Release installers are Authenticode-signed so Windows SmartScreen and Smart App Control accept them. The certificate is an **OV code-signing certificate** from SSL.com whose key lives in their eSigner cloud HSM, so no USB token is needed on the build machine. `npm run release:win` refuses to build without it.
+
+What gets signed (`scripts/sign-windows.mjs`):
+
+- before bundling: the API sidecar `pawndesk-api.exe` and the `better-sqlite3` addon
+- by Tauri's `signCommand`, which calls the same script: `pawndesk.exe`, the NSIS installer and its uninstaller
+- after the build, every shipped binary is checked with `Get-AuthenticodeSignature`: it must be **Valid** and **timestamped**, or the release fails
+
+One-time setup:
+
+1. Buy an OV code-signing certificate from SSL.com and choose **eSigner** as the key storage. Validation needs the company's registration documents (an Indian Pvt Ltd/LLP is fine) and takes a few days.
+2. In the SSL.com account, enroll the certificate in eSigner and switch on **automated signing** (eSigner → *Signing credentials*). Note the **credential ID** and the **TOTP secret** it shows. Keep an offline copy of the TOTP secret.
+3. Add repository secrets `SSLDOTCOM_USERNAME`, `SSLDOTCOM_PASSWORD`, `SSLDOTCOM_CREDENTIAL_ID` and `SSLDOTCOM_TOTP_SECRET`. The Release workflow downloads CodeSignTool and passes them on.
+
+Reputation: since 2024 an EV certificate no longer skips SmartScreen's reputation check, so OV is the right choice. A new certificate's first downloads can still show "Windows protected your PC" until Microsoft has seen enough installs; keep signing every release with the same certificate so that reputation builds up. Renewing to a new certificate starts it again.
+
+To sign locally (rarely needed), set the four variables plus `CODESIGNTOOL_DIR` (the unzipped CodeSignTool for Windows) and run `npm run release:win`. To use another CA, replace `signFile()` in `scripts/sign-windows.mjs`; the rest stays the same.
+
 ## Production (localhost web)
 
 ```bash
@@ -141,7 +161,8 @@ The Express server serves the built SPA from `dist/` plus the JSON API on `http:
 - Desktop: same file name inside the app's own user-data folder above
 - Shop images: `uploads/` under the data directory
 - Use **Settings → Backup** to download or restore a `.db` file
-- With backup encryption on, off-machine copies and exports are AES-256-GCM `.pdenc` files. The data key is in `backup-key.json` in the data directory (never inside a backup); each file carries it wrapped by the backup password and by the recovery key, so either opens it on any computer
+- Aadhaar/PAN values and customer KYC files (Aadhaar/PAN scans, customer photos, pledge item photos) are encrypted at rest with AES-256-GCM. Their key is in the OS secure store (`server/lib/secretStore.ts`: DPAPI for the Windows user, the macOS Keychain), not in the data directory. KYC files are served only to signed-in users with Customers or Adagu access, with `Cache-Control: no-store`; shop letterhead images stay public. Set `PAWNDESK_SECRET_STORE=file` only on a PC whose policy blocks PowerShell (it keeps the key in a plain file)
+- With backup encryption on, off-machine copies and exports are AES-256-GCM `.pdenc` files. The backup data key is in the OS secure store; `backup-key.json` holds only its wraps by the backup password and by the recovery key, so either opens a backup on any computer. The database keeps the KYC keys wrapped by that data key (`kyc_key_wraps`), so a restored encrypted backup can read its Aadhaar/PAN and scans
 - A daily backup is written to `backups/` under the data directory
 - A backup from the full JewelTrackerPro app restores here: the required tables (`customers`, `pledges`, `gold_saving_accounts`) are present and the unused tables are simply ignored
 

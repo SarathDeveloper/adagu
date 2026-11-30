@@ -294,6 +294,10 @@ export interface BackupStatus {
 export interface BackupEncryptionStatus {
   enabled: boolean
   createdAt: string | null
+  /** On, but this computer's secure store no longer has the key (the data folder moved). */
+  locked: boolean
+  /** Customers whose Aadhaar/PAN was encrypted on another computer and cannot be read here. */
+  lockedKycCustomers: number
 }
 
 export type BackupKind = 'daily' | 'manual' | 'dayclose' | 'prerestore' | 'premigrate'

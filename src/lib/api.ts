@@ -529,4 +529,9 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify(input),
     }),
+  unlockBackupEncryption: (input: { password?: string; recoveryKey?: string }) =>
+    request<BackupEncryptionStatus>('/api/backup/encryption/unlock', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
 }

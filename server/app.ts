@@ -12,7 +12,6 @@ import {
 import { getDbPath } from './db'
 import { errorMiddleware } from './lib/http'
 import { getLogsDir } from './lib/logger'
-import { getUploadsDir } from './lib/paths'
 import { localHostOnly, sameOriginWrites, securityHeaders } from './lib/requestGuards'
 import authRoutes from './routes/auth.routes'
 import backupRoutes from './routes/backup.routes'
@@ -27,6 +26,7 @@ import settingsRoutes from './routes/settings.routes'
 import systemRoutes from './routes/system.routes'
 import usersRoutes from './routes/users.routes'
 import goldSavingsRoutes from './routes/goldSavings.routes'
+import { serveUpload } from './routes/uploads.routes'
 
 export function createApp(): express.Express {
   const rootDir = getAppRoot()
@@ -40,10 +40,13 @@ export function createApp(): express.Express {
   app.use(securityHeaders)
   app.use(express.json({ limit: '2mb' }))
   app.use(attachSession)
-  // Uploads are named with a random UUID and never overwritten, so a given URL
-  // always serves the same bytes and can be cached indefinitely. Shop logos and
-  // signatures are requested on every print preview, so this matters.
-  app.use('/uploads', express.static(getUploadsDir(), { maxAge: '365d', immutable: true }))
+  // Shop letterhead images are public and cached; customer KYC files and
+  // pledge photos need a signed-in user, are decrypted on the way out and are
+  // never cached (see uploads.routes.ts).
+  app.get('/uploads/:name', serveUpload)
+  app.use('/uploads', (_req, res) => {
+    res.status(404).json({ error: 'Not found' })
+  })
 
   // The desktop shell polls this before anyone signs in, so it stays open;
   // the file paths (which contain the Windows user name) need a session.

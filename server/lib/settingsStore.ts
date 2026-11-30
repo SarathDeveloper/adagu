@@ -22,6 +22,19 @@ import {
 import { getDatabase } from '../db'
 import { clampCopies, parseBooleanSetting, parsePaperSize } from './printOptions'
 
+/**
+ * Images the shop itself uploads for its letterhead and passbook. They are the
+ * only uploads served without signing in: the login screen shows the logo.
+ */
+export const SHOP_MEDIA_SETTING_KEYS = [
+  'logo_image_path',
+  'signature_image_path',
+  'bis_logo_path',
+  'qr_code_path',
+  'passbook_banner_path',
+  'passbook_side_image_path',
+] as const
+
 const SHOP_KEYS = {
   shopName: 'shop_name',
   tagline: 'tagline',
