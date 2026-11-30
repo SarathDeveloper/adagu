@@ -40,6 +40,7 @@ import type {
   PledgeReleaseItemInput,
   PledgeReminderEntry,
   PledgeRenewInput,
+  PledgeSanctionInput,
   PledgeShortfallInput,
   PledgeTopup,
   PledgeTopupInput,
@@ -73,6 +74,20 @@ import type {
   GoldSavingSchemeInput,
 } from '@shared/types'
 import type { ReportDefinition, ReportId, ReportLookups, ReportResult } from '@shared/reportsCatalog'
+import type {
+  BankStatementBalance,
+  DayBookDay,
+  DayBookExpenseSummary,
+  DayBookHistoryRow,
+  DayBookSetupState,
+  ManualMoneyKind,
+  MoneyAccount,
+  MoneyAccountBalance,
+  MoneyAccountKind,
+  MoneyAccountLedger,
+  MoneyAccountOptions,
+  MoneyEntry,
+} from '@shared/dayBook'
 import { localTodayIso } from '@shared/localDate'
 import { downscaleImageFile } from './downscaleImage'
 
@@ -227,7 +242,7 @@ export const api = {
     request<Pledge>('/api/pledges', { method: 'POST', body: JSON.stringify(input) }),
   updatePledge: (input: PledgeUpdateInput) =>
     request<Pledge>(`/api/pledges/${input.id}`, { method: 'PUT', body: JSON.stringify(input) }),
-  sanctionPledge: (id: number, input: { allowAboveLtv?: boolean } = {}) =>
+  sanctionPledge: (id: number, input: PledgeSanctionInput = {}) =>
     request<Pledge>(`/api/pledges/${id}/sanction`, {
       method: 'POST',
       body: JSON.stringify(input),
@@ -428,6 +443,88 @@ export const api = {
         customerId: query?.customerId ? String(query.customerId) : undefined,
       })}`,
     ),
+
+  // ------------------------------------------------------------ Day Book
+  getMoneyAccountOptions: () => request<MoneyAccountOptions>('/api/money-accounts'),
+  getDayBookSetup: () => request<DayBookSetupState>('/api/day-book/setup'),
+  setupDayBook: (input: {
+    startDate: string
+    openingBalances: { accountId: number; openingBalance: number }[]
+  }) =>
+    request<DayBookSetupState>('/api/day-book/setup', { method: 'POST', body: JSON.stringify(input) }),
+  listMoneyAccountBalances: (asOf?: string) =>
+    request<MoneyAccountBalance[]>(`/api/day-book/accounts${qs({ asOf })}`),
+  createMoneyAccount: (input: {
+    name: string
+    kind: MoneyAccountKind
+    bankName?: string
+    accountNumber?: string
+    ifsc?: string
+    openingBalance?: number
+  }) =>
+    request<MoneyAccount>('/api/day-book/accounts', { method: 'POST', body: JSON.stringify(input) }),
+  updateMoneyAccount: (
+    id: number,
+    input: Partial<{
+      name: string
+      bankName: string
+      accountNumber: string
+      ifsc: string
+      openingBalance: number
+      isActive: boolean
+      isDefault: boolean
+    }>,
+  ) =>
+    request<MoneyAccount>(`/api/day-book/accounts/${id}`, { method: 'PUT', body: JSON.stringify(input) }),
+  deleteMoneyAccount: (id: number) =>
+    request<void>(`/api/day-book/accounts/${id}`, { method: 'DELETE' }),
+  getMoneyAccountLedger: (id: number, query: { from?: string; to?: string } = {}) =>
+    request<MoneyAccountLedger>(`/api/day-book/accounts/${id}/ledger${qs(query)}`),
+  addBankStatement: (accountId: number, input: { statementDate: string; balance: number; note?: string }) =>
+    request<BankStatementBalance>(`/api/day-book/accounts/${accountId}/statements`, {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
+  deleteBankStatement: (id: number) =>
+    request<void>(`/api/day-book/statements/${id}`, { method: 'DELETE' }),
+  getDayBookDay: (date?: string) => request<DayBookDay>(`/api/day-book/day${qs({ date })}`),
+  addMoneyEntry: (input: {
+    entryDate: string
+    kind: ManualMoneyKind
+    accountId: number
+    toAccountId?: number
+    amount: number
+    head?: string
+    reference?: string
+    note?: string
+  }) => request<MoneyEntry[]>('/api/day-book/entries', { method: 'POST', body: JSON.stringify(input) }),
+  deleteMoneyEntry: (id: number) =>
+    request<void>(`/api/day-book/entries/${id}`, { method: 'DELETE' }),
+  setMoneyEntryCleared: (id: number, clearedDate: string | null) =>
+    request<MoneyEntry>(`/api/day-book/entries/${id}/cleared`, {
+      method: 'PUT',
+      body: JSON.stringify({ clearedDate }),
+    }),
+  closeDayBook: (input: { date: string; counts: { accountId: number; counted: number }[]; note?: string }) =>
+    request<DayBookDay>('/api/day-book/close', { method: 'POST', body: JSON.stringify(input) }),
+  reopenDayBook: (input: { date: string; reason: string }) =>
+    request<DayBookDay>('/api/day-book/reopen', { method: 'POST', body: JSON.stringify(input) }),
+  getDayBookHistory: (query: { from?: string; to?: string } = {}) =>
+    request<DayBookHistoryRow[]>(`/api/day-book/history${qs(query)}`),
+  getDayBookExpenses: (query: { from?: string; to?: string } = {}) =>
+    request<DayBookExpenseSummary>(`/api/day-book/expenses${qs(query)}`),
+  getExpenseHeads: () => request<string[]>('/api/day-book/expense-heads'),
+  downloadDayBookExcel: async (from: string, to: string) => {
+    const response = await fetch(`/api/day-book/export${qs({ from, to })}`, { credentials: 'same-origin' })
+    if (!response.ok) throw new Error('Day Book export failed')
+    const blob = await response.blob()
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = downloadName(response, `day-book-${from}-to-${to}.xlsx`)
+    link.click()
+    URL.revokeObjectURL(url)
+  },
 
   getBackupStatus: () => request<BackupStatus>('/api/backup/status'),
   updateBackupSettings: (input: {

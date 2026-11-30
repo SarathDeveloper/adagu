@@ -27,6 +27,8 @@ import {
   projectedGoldAtRate,
 } from '../gsProjection'
 import { useAuth } from '../../auth/authContext'
+import { MoneyAccountField } from '../../dayBook/MoneyAccountField'
+import { useAccountChoice } from '../../dayBook/moneyAccountChoice'
 
 const TABS = [
   { value: 'overview', label: 'Overview' },
@@ -55,6 +57,7 @@ export function AccountDetailPage() {
   const [reason, setReason] = useState('')
   const [refundDate, setRefundDate] = useState(localTodayIso())
   const [cancelMode, setCancelMode] = useState<GoldSavingPaymentMode>('cash')
+  const refundAccount = useAccountChoice(cancelMode)
   const [cancelRef, setCancelRef] = useState('')
   const [deductionOverride, setDeductionOverride] = useState('')
   const [printRefundId, setPrintRefundId] = useState<number | null>(null)
@@ -163,6 +166,7 @@ export function AccountDetailPage() {
         reason,
         refundDate,
         paymentMode: cancelMode,
+        moneyAccountId: refundAccount.accountId,
         transactionRef: cancelRef,
         deductionOverride: override === '' ? undefined : Number(override),
       })
@@ -601,7 +605,7 @@ export function AccountDetailPage() {
               <button
                 type="button"
                 className={reasonAction.kind === 'cancel' ? 'btn danger' : 'btn'}
-                disabled={reasonBusy}
+                disabled={reasonBusy || (reasonAction.kind === 'cancel' && refundAccount.missing)}
                 onClick={() => {
                   if (!reason.trim()) {
                     showToast('Reason is required', 'error')
@@ -670,6 +674,7 @@ export function AccountDetailPage() {
                   ))}
                 </select>
               </label>
+              <MoneyAccountField choice={refundAccount} label="Paid from" fieldLabel />
               <label>
                 <span className="field-label">Transaction reference</span>
                 <input className="input" value={cancelRef} onChange={(e) => setCancelRef(e.target.value)} />

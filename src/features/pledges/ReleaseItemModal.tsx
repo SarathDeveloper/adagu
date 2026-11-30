@@ -7,6 +7,8 @@ import { Modal } from '../../components/Modal'
 import { api } from '../../lib/api'
 import { formatCurrency } from '../../lib/format'
 import { PLEDGE_COLLECTION_MODES } from '../dues/pledgePaymentModes'
+import { MoneyAccountField } from '../dayBook/MoneyAccountField'
+import { useAccountChoice } from '../dayBook/moneyAccountChoice'
 
 const PAY_MODES = PLEDGE_COLLECTION_MODES
 
@@ -27,6 +29,7 @@ export function ReleaseItemModal({
 }) {
   const [date, setDate] = useState(localTodayIso())
   const [mode, setMode] = useState<PledgePaymentMode>('cash')
+  const account = useAccountChoice(mode)
   const [amount, setAmount] = useState(0)
   // Once the person types an amount, a re-price must not overwrite it. A ref,
   // because typing must not trigger another price fetch.
@@ -97,7 +100,12 @@ export function ReleaseItemModal({
     setBusy(true)
     setError(null)
     try {
-      const saved = await api.releasePledgeItem(pledgeId, item.id, { date, amount, mode })
+      const saved = await api.releasePledgeItem(pledgeId, item.id, {
+        date,
+        amount,
+        mode,
+        accountId: account.accountId,
+      })
       onReleased(saved)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not release this jewel')
@@ -124,7 +132,7 @@ export function ReleaseItemModal({
             className="btn"
             data-entry-save=""
             title="Ctrl+S"
-            disabled={busy || !quote}
+            disabled={busy || !quote || account.missing}
             onClick={() => void release()}
           >
             {busy ? 'Releasing…' : 'Release item'}
@@ -155,6 +163,7 @@ export function ReleaseItemModal({
             ))}
           </select>
         </label>
+        <MoneyAccountField choice={account} label="Paid into" />
         <label>
           Amount
           <input

@@ -14,6 +14,8 @@ import { useAuth } from '../../auth/authContext'
 import { GsGoldWeightPreview } from '../GsGoldWeightPreview'
 import { GsRateNotice } from '../GsRateNotice'
 import { GS_PAYMENT_MODES } from '../gsLabels'
+import { MoneyAccountField } from '../../dayBook/MoneyAccountField'
+import { useAccountChoice } from '../../dayBook/moneyAccountChoice'
 
 export function CollectPaymentModal({
   accountId,
@@ -35,6 +37,7 @@ export function CollectPaymentModal({
   const [lateFeeOverride, setLateFeeOverride] = useState<number | null>(null)
   const [discount, setDiscount] = useState(0)
   const [mode, setMode] = useState<GoldSavingPaymentMode>('cash')
+  const account = useAccountChoice(mode)
   const [transactionRef, setTransactionRef] = useState('')
   const [remarks, setRemarks] = useState('')
   const [manualRate, setManualRate] = useState('')
@@ -118,6 +121,7 @@ export function CollectPaymentModal({
         lateFee: single ? lateFee : undefined,
         discount: isAdmin ? discount : 0,
         paymentMode: mode,
+        moneyAccountId: account.accountId,
         transactionRef,
         goldRate: manualRate ? Number(manualRate) : undefined,
         goldRateOverrideReason: rateReason,
@@ -155,7 +159,7 @@ export function CollectPaymentModal({
               className="btn"
               data-entry-save=""
               title="Ctrl+S"
-              disabled={!nextInstallment || saving || rateBlocked}
+              disabled={!nextInstallment || saving || rateBlocked || account.missing}
               onClick={() => setConfirm(true)}
             >
               Record payment
@@ -289,6 +293,7 @@ export function CollectPaymentModal({
               ))}
             </select>
           </label>
+          <MoneyAccountField choice={account} label="Paid into" fieldLabel />
           <label>
             <span className="field-label">Transaction reference</span>
             <input className="input" value={transactionRef} onChange={(e) => setTransactionRef(e.target.value)} />

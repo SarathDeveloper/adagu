@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { maxLoanForValue } from '@shared/billing/pledgeValuation'
 import { localTodayIso } from '@shared/localDate'
-import type { PledgePaymentMode, PledgePayoff } from '@shared/types'
+import type { PledgeCollectionMode, PledgePaymentMode, PledgePayoff } from '@shared/types'
 import { DateInput } from '../../components/DateInput'
 import { Modal } from '../../components/Modal'
 import { api } from '../../lib/api'
 import { formatCurrency, formatDisplayDate } from '../../lib/format'
 import { PLEDGE_COLLECTION_MODES } from './pledgePaymentModes'
+import { MoneyAccountField } from '../dayBook/MoneyAccountField'
+import { useAccountChoice } from '../dayBook/moneyAccountChoice'
 
 export type RenewModalSummary = {
   /**
@@ -41,6 +43,9 @@ export function RenewModal({
   onSubmit: (input: {
     renewDate: string
     mode: PledgePaymentMode
+    accountId?: number
+    payoutMode: PledgeCollectionMode
+    payoutAccountId?: number
     newLoanAmount: number
     note: string
     allowAboveLtv: boolean
@@ -49,6 +54,9 @@ export function RenewModal({
   const [renewDate, setRenewDate] = useState(localTodayIso())
   const [newLoanAmount, setNewLoanAmount] = useState(summary.principalOutstanding)
   const [mode, setMode] = useState<PledgePaymentMode>('cash')
+  const [payoutMode, setPayoutMode] = useState<PledgeCollectionMode>('cash')
+  const account = useAccountChoice(mode)
+  const payoutAccount = useAccountChoice(payoutMode)
   const [note, setNote] = useState('')
   const [allowAboveLtv, setAllowAboveLtv] = useState(false)
   const [shopRate, setShopRate] = useState(summary.interestPct)
@@ -102,6 +110,11 @@ export function RenewModal({
   const aboveLtv = ltvPct > 0 && newLoanAmount > maxPrincipal + 0.01
   const blocked = aboveLtv && !(isAdmin && allowAboveLtv)
   const rateChanged = Math.abs(shopRate - summary.interestPct) >= 0.01
+  // Money comes in for the interest (and principal when the loan shrinks);
+  // money goes out only when the new loan is bigger.
+  const collects = interestDue > 0.01 || difference < -0.01
+  const paysOut = difference > 0.01
+  const accountMissing = (collects && account.missing) || (paysOut && payoutAccount.missing)
 
   return (
     <Modal
@@ -119,9 +132,18 @@ export function RenewModal({
             className="btn"
             data-entry-save=""
             title="Ctrl+S"
-            disabled={busy || newLoanAmount <= 0 || blocked}
+            disabled={busy || newLoanAmount <= 0 || blocked || accountMissing}
             onClick={() =>
-              onSubmit({ renewDate, mode, newLoanAmount, note, allowAboveLtv: isAdmin && allowAboveLtv })
+              onSubmit({
+                renewDate,
+                mode,
+                accountId: account.accountId,
+                payoutMode,
+                payoutAccountId: payoutAccount.accountId,
+                newLoanAmount,
+                note,
+                allowAboveLtv: isAdmin && allowAboveLtv,
+              })
             }
           >
             {busy ? 'Renewing…' : 'Renew loan'}
@@ -220,6 +242,24 @@ export function RenewModal({
             ))}
           </select>
         </label>
+        {collects ? <MoneyAccountField choice={account} label="Paid into" /> : null}
+        {paysOut ? (
+          <label>
+            Extra paid by
+            <select
+              className="input"
+              value={payoutMode}
+              onChange={(event) => setPayoutMode(event.target.value as PledgeCollectionMode)}
+            >
+              {PLEDGE_COLLECTION_MODES.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+        {paysOut ? <MoneyAccountField choice={payoutAccount} label="Paid from" /> : null}
         <label>
           Note
           <input

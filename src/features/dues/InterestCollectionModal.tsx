@@ -6,6 +6,8 @@ import { Modal } from '../../components/Modal'
 import { api } from '../../lib/api'
 import { formatCurrency, formatDisplayDate } from '../../lib/format'
 import { PLEDGE_COLLECTION_MODES } from './pledgePaymentModes'
+import { MoneyAccountField } from '../dayBook/MoneyAccountField'
+import { useAccountChoice } from '../dayBook/moneyAccountChoice'
 import { UpiQrCode } from './UpiQrCode'
 
 export function InterestCollectionModal({
@@ -21,6 +23,7 @@ export function InterestCollectionModal({
     amount: number
     collectedDate: string
     mode: PledgePaymentMode
+    accountId?: number
     reference: string
   }) => void
 }) {
@@ -30,6 +33,7 @@ export function InterestCollectionModal({
   const [mode, setMode] = useState<PledgePaymentMode>('cash')
   const [reference, setReference] = useState('')
   const [upi, setUpi] = useState<{ id: string; payee: string } | null>(null)
+  const account = useAccountChoice(mode)
 
   useEffect(() => {
     let active = true
@@ -69,9 +73,15 @@ export function InterestCollectionModal({
             className="btn"
             data-entry-save=""
             title="Ctrl+S"
-            disabled={busy || amount <= 0}
+            disabled={busy || amount <= 0 || account.missing}
             onClick={() =>
-              onSubmit({ amount, collectedDate, mode, reference: showsReference ? reference.trim() : '' })
+              onSubmit({
+                amount,
+                collectedDate,
+                mode,
+                accountId: account.accountId,
+                reference: showsReference ? reference.trim() : '',
+              })
             }
           >
             {busy ? 'Recording…' : 'Record collection'}
@@ -137,6 +147,7 @@ export function InterestCollectionModal({
             ))}
           </select>
         </label>
+        <MoneyAccountField choice={account} label="Paid into" />
       </div>
       {showsReference ? (
         <div className="form-grid">

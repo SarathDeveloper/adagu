@@ -2,11 +2,14 @@ import { useEffect, useMemo, useState } from 'react'
 import { monthlyPledgeInterestAmount, totalPrincipalWithTopups } from '@shared/billing/pledgeMath'
 import { maxLoanForValue } from '@shared/billing/pledgeValuation'
 import { localTodayIso } from '@shared/localDate'
-import type { AdaguDueSummary } from '@shared/types'
+import type { AdaguDueSummary, PledgeCollectionMode } from '@shared/types'
 import { DateInput } from '../../components/DateInput'
 import { Modal } from '../../components/Modal'
 import { api } from '../../lib/api'
 import { formatCurrency } from '../../lib/format'
+import { MoneyAccountField } from '../dayBook/MoneyAccountField'
+import { useAccountChoice } from '../dayBook/moneyAccountChoice'
+import { PLEDGE_COLLECTION_MODES } from './pledgePaymentModes'
 
 export function TopupModal({
   summary,
@@ -19,13 +22,22 @@ export function TopupModal({
   isAdmin: boolean
   busy?: boolean
   onClose: () => void
-  onSubmit: (input: { amount: number; topupDate: string; note: string; allowAboveLtv: boolean }) => void
+  onSubmit: (input: {
+    amount: number
+    topupDate: string
+    note: string
+    allowAboveLtv: boolean
+    payoutMode: PledgeCollectionMode
+    payoutAccountId?: number
+  }) => void
 }) {
   const [amount, setAmount] = useState(0)
   const [topupDate, setTopupDate] = useState(localTodayIso())
   const [note, setNote] = useState('')
   const [ltvPct, setLtvPct] = useState(0)
   const [allowAboveLtv, setAllowAboveLtv] = useState(false)
+  const [payoutMode, setPayoutMode] = useState<PledgeCollectionMode>('cash')
+  const payoutAccount = useAccountChoice(payoutMode)
 
   useEffect(() => {
     let active = true
@@ -68,8 +80,17 @@ export function TopupModal({
             className="btn"
             data-entry-save=""
             title="Ctrl+S"
-            disabled={busy || amount <= 0 || blocked}
-            onClick={() => onSubmit({ amount, topupDate, note, allowAboveLtv: isAdmin && allowAboveLtv })}
+            disabled={busy || amount <= 0 || blocked || payoutAccount.missing}
+            onClick={() =>
+              onSubmit({
+                amount,
+                topupDate,
+                note,
+                allowAboveLtv: isAdmin && allowAboveLtv,
+                payoutMode,
+                payoutAccountId: payoutAccount.accountId,
+              })
+            }
           >
             {busy ? 'Adding…' : 'Add extra'}
           </button>
@@ -132,6 +153,21 @@ export function TopupModal({
             onChange={(event) => setAmount(Number(event.target.value) || 0)}
           />
         </label>
+        <label>
+          Paid by
+          <select
+            className="input"
+            value={payoutMode}
+            onChange={(event) => setPayoutMode(event.target.value as PledgeCollectionMode)}
+          >
+            {PLEDGE_COLLECTION_MODES.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <MoneyAccountField choice={payoutAccount} label="Paid from" />
         <label className="full">
           Note
           <input

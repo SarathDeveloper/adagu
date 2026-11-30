@@ -15,6 +15,8 @@ import { GsGoldWeightPreview } from '../GsGoldWeightPreview'
 import { GsRateNotice } from '../GsRateNotice'
 import { useAuth } from '../../auth/authContext'
 import { GS_PAYMENT_MODES } from '../gsLabels'
+import { MoneyAccountField } from '../../dayBook/MoneyAccountField'
+import { useAccountChoice } from '../../dayBook/moneyAccountChoice'
 
 export function EnrollmentPage() {
   const { showToast } = useToast()
@@ -36,6 +38,7 @@ export function EnrollmentPage() {
   const [termsAccepted, setTermsAccepted] = useState(false)
   const [collectInitial, setCollectInitial] = useState(true)
   const [paymentMode, setPaymentMode] = useState<GoldSavingPaymentMode>('cash')
+  const account = useAccountChoice(paymentMode)
   const [transactionRef, setTransactionRef] = useState('')
   const [saving, setSaving] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -92,6 +95,7 @@ export function EnrollmentPage() {
               amount: monthlyAmount,
               paymentDate: enrollmentDate,
               paymentMode,
+              moneyAccountId: account.accountId,
               transactionRef,
               acceptRateDate,
             }
@@ -261,6 +265,7 @@ export function EnrollmentPage() {
                     ))}
                   </select>
                 </label>
+                <MoneyAccountField choice={account} label="Paid into" fieldLabel />
                 <label>
                   <span className="field-label">Transaction reference</span>
                   <input className="input" value={transactionRef} onChange={(e) => setTransactionRef(e.target.value)} />
@@ -270,7 +275,7 @@ export function EnrollmentPage() {
               </div>
             ) : null}
             <div className="modal-actions">
-              <button type="button" className="btn" data-entry-save="" title="Ctrl+S" disabled={!ready || saving} onClick={() => setConfirmOpen(true)}>
+              <button type="button" className="btn" data-entry-save="" title="Ctrl+S" disabled={!ready || saving || (collectInitial && account.missing)} onClick={() => setConfirmOpen(true)}>
                 Create scheme account
               </button>
             </div>

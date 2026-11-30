@@ -13,6 +13,8 @@ import { api } from '../../../lib/api'
 import { PrintPreviewModal } from '../../print/PrintPreviewModal'
 import { printPreviewPaths } from '../../print/printPreviewPaths'
 import { GsAccountSearch } from '../GsAccountSearch'
+import { MoneyAccountField } from '../../dayBook/MoneyAccountField'
+import { useAccountChoice } from '../../dayBook/moneyAccountChoice'
 
 const PAYOUT_MODES: { value: GoldSavingPaymentMode; label: string }[] = [
   { value: 'cash', label: 'Cash' },
@@ -35,6 +37,7 @@ export function MaturityPage() {
   const [date, setDate] = useState(localTodayIso())
   const [goldWeight, setGoldWeight] = useState('')
   const [paymentMode, setPaymentMode] = useState<GoldSavingPaymentMode>('cash')
+  const payoutAccount = useAccountChoice(paymentMode)
   const [transactionRef, setTransactionRef] = useState('')
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -71,6 +74,7 @@ export function MaturityPage() {
         redemptionKind: 'payout',
         goldWeight: goldWeight ? Number(goldWeight) : undefined,
         paymentMode,
+        moneyAccountId: payoutAccount.accountId,
         transactionRef: transactionRef.trim(),
       })
       showToast('Payout recorded', 'success')
@@ -175,6 +179,7 @@ export function MaturityPage() {
                   ))}
                 </select>
               </label>
+              <MoneyAccountField choice={payoutAccount} label="Paid from" fieldLabel />
               <label>
                 <span className="field-label">Transaction reference</span>
                 <input
@@ -202,7 +207,7 @@ export function MaturityPage() {
                 className="btn"
                 data-entry-save=""
                 title="Ctrl+S"
-                disabled={rate <= 0 || busy}
+                disabled={rate <= 0 || busy || payoutAccount.missing}
                 onClick={() => setConfirm(true)}
               >
                 Pay out {formatCurrency(payoutAmount)}

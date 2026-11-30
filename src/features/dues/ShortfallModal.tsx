@@ -5,6 +5,8 @@ import { DateInput } from '../../components/DateInput'
 import { Modal } from '../../components/Modal'
 import { formatCurrency, formatDisplayDate } from '../../lib/format'
 import { PLEDGE_COLLECTION_MODES } from './pledgePaymentModes'
+import { MoneyAccountField } from '../dayBook/MoneyAccountField'
+import { useAccountChoice } from '../dayBook/moneyAccountChoice'
 
 /**
  * Collects whatever the auction sale did not recover. Interest is frozen at the
@@ -19,13 +21,19 @@ export function ShortfallModal({
   summary: AdaguDueSummary
   busy?: boolean
   onClose: () => void
-  onSubmit: (input: { amount: number; collectedDate: string; mode: PledgePaymentMode }) => void
+  onSubmit: (input: {
+    amount: number
+    collectedDate: string
+    mode: PledgePaymentMode
+    accountId?: number
+  }) => void
 }) {
   const remaining = Math.max(0, summary.remaining)
   const [amount, setAmount] = useState(remaining)
   const [collectedDate, setCollectedDate] = useState(localTodayIso())
   const [mode, setMode] = useState<PledgePaymentMode>('cash')
   const tooMuch = amount > remaining + 0.01
+  const account = useAccountChoice(mode)
 
   return (
     <Modal
@@ -43,8 +51,8 @@ export function ShortfallModal({
             className="btn"
             data-entry-save=""
             title="Ctrl+S"
-            disabled={busy || amount <= 0 || tooMuch}
-            onClick={() => onSubmit({ amount, collectedDate, mode })}
+            disabled={busy || amount <= 0 || tooMuch || account.missing}
+            onClick={() => onSubmit({ amount, collectedDate, mode, accountId: account.accountId })}
           >
             {busy ? 'Recording…' : 'Record collection'}
           </button>
@@ -112,6 +120,7 @@ export function ShortfallModal({
             ))}
           </select>
         </label>
+        <MoneyAccountField choice={account} label="Paid into" />
       </div>
       <button
         type="button"

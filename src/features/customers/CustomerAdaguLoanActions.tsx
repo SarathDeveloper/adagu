@@ -5,6 +5,7 @@ import type {
   DueEntry,
   DuesLedger,
   PledgeAuctionInput,
+  PledgeCollectionMode,
   PledgePaymentMode,
   PledgePayoff,
 } from '@shared/types'
@@ -12,6 +13,8 @@ import { DateInput } from '../../components/DateInput'
 import { Modal } from '../../components/Modal'
 import { useToast } from '../../components/toastContext'
 import { useAuth } from '../auth/authContext'
+import { MoneyAccountField } from '../dayBook/MoneyAccountField'
+import { useAccountChoice } from '../dayBook/moneyAccountChoice'
 import { formatCurrency, formatDisplayDate } from '../../lib/format'
 import { api } from '../../lib/api'
 import { AdaguDueDetailDrawer } from '../dues/AdaguDueDetailDrawer'
@@ -76,6 +79,7 @@ export function CustomerAdaguLoanActions({
   const [redeemAmount, setRedeemAmount] = useState(0)
   const [redeemDiscount, setRedeemDiscount] = useState(0)
   const [redeemMode, setRedeemMode] = useState<PledgePaymentMode>('cash')
+  const redeemAccount = useAccountChoice(redeemMode)
   const [redeemPayoff, setRedeemPayoff] = useState<{ key: string; payoff: PledgePayoff } | null>(null)
   const redeemDiscountRef = useRef(0)
 
@@ -130,6 +134,7 @@ export function CustomerAdaguLoanActions({
     amount: number
     collectedDate: string
     mode: PledgePaymentMode
+    accountId?: number
     reference: string
   }) {
     if (!interestTarget) return
@@ -141,6 +146,7 @@ export function CustomerAdaguLoanActions({
         collectedDate: input.collectedDate,
         amount: input.amount,
         mode: input.mode,
+        accountId: input.accountId,
         reference: input.reference,
       })
       setInterestTarget(null)
@@ -163,6 +169,8 @@ export function CustomerAdaguLoanActions({
     topupDate: string
     note: string
     allowAboveLtv: boolean
+    payoutMode: PledgeCollectionMode
+    payoutAccountId?: number
   }) {
     if (!topupTarget) return
     try {
@@ -174,6 +182,8 @@ export function CustomerAdaguLoanActions({
         amount: input.amount,
         note: input.note,
         allowAboveLtv: input.allowAboveLtv,
+        payoutMode: input.payoutMode,
+        payoutAccountId: input.payoutAccountId,
       })
       setTopupTarget(null)
       showToast('Extra loan added', 'success')
@@ -188,6 +198,9 @@ export function CustomerAdaguLoanActions({
   async function renewLoan(input: {
     renewDate: string
     mode: PledgePaymentMode
+    accountId?: number
+    payoutMode: PledgeCollectionMode
+    payoutAccountId?: number
     newLoanAmount: number
     note: string
     allowAboveLtv: boolean
@@ -200,6 +213,9 @@ export function CustomerAdaguLoanActions({
         id: renewTarget.pledgeId,
         renewDate: input.renewDate,
         mode: input.mode,
+        accountId: input.accountId,
+        payoutMode: input.payoutMode,
+        payoutAccountId: input.payoutAccountId,
         newLoanAmount: input.newLoanAmount,
         note: input.note,
         allowAboveLtv: input.allowAboveLtv,
@@ -236,6 +252,7 @@ export function CustomerAdaguLoanActions({
     amount: number
     collectedDate: string
     mode: PledgePaymentMode
+    accountId?: number
   }) {
     if (!shortfallTarget) return
     try {
@@ -246,6 +263,7 @@ export function CustomerAdaguLoanActions({
         collectedDate: input.collectedDate,
         amount: input.amount,
         mode: input.mode,
+        accountId: input.accountId,
       })
       setShortfallTarget(null)
       showToast('Auction shortfall collected', 'success')
@@ -268,6 +286,7 @@ export function CustomerAdaguLoanActions({
         collectedDate: redeemDate,
         amount: redeemAmount,
         mode: redeemMode,
+        accountId: redeemAccount.accountId,
       })
       setRedeemTarget(null)
       showToast(
@@ -296,6 +315,7 @@ export function CustomerAdaguLoanActions({
         amountCollected: redeemAmount,
         discount: redeemDiscount,
         mode: redeemMode,
+        accountId: redeemAccount.accountId,
       })
       setRedeemTarget(null)
       showToast('Adagu loan closed', 'success')
@@ -457,7 +477,7 @@ export function CustomerAdaguLoanActions({
               <button
                 type="button"
                 className="btn secondary"
-                disabled={busy || !activeRedeemPayoff}
+                disabled={busy || !activeRedeemPayoff || redeemAccount.missing}
                 onClick={() => void collectPartial()}
               >
                 {redeemAction === 'partial' ? 'Recording…' : 'Record collection'}
@@ -465,7 +485,7 @@ export function CustomerAdaguLoanActions({
               <button
                 type="button"
                 className="btn"
-                disabled={busy || !activeRedeemPayoff}
+                disabled={busy || !activeRedeemPayoff || redeemAccount.missing}
                 onClick={() => void redeemFull()}
               >
                 {redeemAction === 'full' ? 'Closing…' : 'Full release'}
@@ -545,6 +565,7 @@ export function CustomerAdaguLoanActions({
                 ))}
               </select>
             </label>
+            <MoneyAccountField choice={redeemAccount} label="Paid into" />
           </div>
           <p className="muted">
             Collect {formatCurrency(redeemAmount)} and write off {formatCurrency(redeemDiscount)} to close. Discount

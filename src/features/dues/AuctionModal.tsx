@@ -1,5 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { PledgeAuction, PledgeAuctionBuyerType, PledgeAuctionInput } from '@shared/types'
+import type {
+  PledgeAuction,
+  PledgeAuctionBuyerType,
+  PledgeAuctionInput,
+  PledgeCollectionMode,
+} from '@shared/types'
 import { addDaysIso } from '@shared/billing/pledgeMath'
 import { localTodayIso } from '@shared/localDate'
 import { DateInput } from '../../components/DateInput'
@@ -7,6 +12,9 @@ import { Modal } from '../../components/Modal'
 import { api } from '../../lib/api'
 import { formatCurrency, formatDisplayDate } from '../../lib/format'
 import { useAuth } from '../auth/authContext'
+import { MoneyAccountField } from '../dayBook/MoneyAccountField'
+import { useAccountChoice } from '../dayBook/moneyAccountChoice'
+import { PLEDGE_COLLECTION_MODES } from './pledgePaymentModes'
 
 type AuctionMode = 'notice' | 'auction'
 
@@ -39,6 +47,9 @@ export function AuctionModal({
   const [buyerType, setBuyerType] = useState<PledgeAuctionBuyerType>('outside')
   const [buyerName, setBuyerName] = useState('')
   const [writeOffShortfall, setWriteOffShortfall] = useState(false)
+  // How an outside buyer paid, and where the sale money went.
+  const [saleMode, setSaleMode] = useState<PledgeCollectionMode>('cash')
+  const saleAccount = useAccountChoice(saleMode)
   const [payoff, setPayoff] = useState(summary.remaining)
   const [formPledgeId, setFormPledgeId] = useState(summary.pledgeId)
   // The shop's notice period. A sent notice carries its own; before that the
@@ -52,6 +63,7 @@ export function AuctionModal({
     setBuyerName('')
     setBuyerType('outside')
     setWriteOffShortfall(false)
+    setSaleMode('cash')
     setNotice(null)
     setNoticeDate(localTodayIso())
     setAuctionDate(localTodayIso())
@@ -124,6 +136,8 @@ export function AuctionModal({
     () => Math.max(0, Math.round((saleAmount - payoff) * 100) / 100),
     [payoff, saleAmount],
   )
+
+  const saleTakesMoney = buyerType === 'outside' && saleAmount > 0
 
   if (mode === 'notice') {
     const noticeDays = notice?.noticeDays ?? shopNoticeDays ?? 14
@@ -199,13 +213,16 @@ export function AuctionModal({
             className="btn"
             data-entry-save=""
             title="Ctrl+S"
-            disabled={busy}
+            disabled={busy || (saleTakesMoney && saleAccount.missing)}
             onClick={() =>
               onAuction({
                 auctionDate,
                 buyerType,
                 buyerName: buyerName.trim(),
                 saleAmount,
+                ...(buyerType === 'outside'
+                  ? { mode: saleMode, accountId: saleAccount.accountId }
+                  : {}),
                 writeOffShortfall: isAdmin && writeOffShortfall,
                 note: '',
               })
@@ -273,6 +290,23 @@ export function AuctionModal({
             />
           </label>
         ) : null}
+        {saleTakesMoney ? (
+          <label>
+            Sale paid by
+            <select
+              className="input"
+              value={saleMode}
+              onChange={(event) => setSaleMode(event.target.value as PledgeCollectionMode)}
+            >
+              {PLEDGE_COLLECTION_MODES.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+        {saleTakesMoney ? <MoneyAccountField choice={saleAccount} label="Paid into" /> : null}
       </div>
 
       {shortfall > 0 && isAdmin ? (

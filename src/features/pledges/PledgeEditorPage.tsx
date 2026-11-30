@@ -42,6 +42,7 @@ import type {
   MetalRates,
   Pledge,
   PledgeAuctionInput,
+  PledgeCollectionMode,
   PledgeItemInput,
   PledgePaymentMode,
   PledgePayoff,
@@ -69,6 +70,8 @@ import { downloadPrintPdf } from "../print/downloadPrintPdf";
 import { PLEDGE_COLLECTION_MODES } from "../dues/pledgePaymentModes";
 import { RenewModal } from "../dues/RenewModal";
 import { AuctionModal } from "../dues/AuctionModal";
+import { MoneyAccountField } from "../dayBook/MoneyAccountField";
+import { useAccountChoice } from "../dayBook/moneyAccountChoice";
 import { PledgePhotosStrip } from "./PledgePhotosStrip";
 import { roundMoney } from "@shared/billing/pricing";
 
@@ -164,6 +167,10 @@ export function PledgeEditorPage() {
   // re-running whenever the discount changes.
   const redeemDiscountRef = useRef<NumericField>(0);
   const [redeemMode, setRedeemMode] = useState<PledgePaymentMode>("cash");
+  const redeemAccount = useAccountChoice(redeemMode);
+  // How the loan money is handed over when the loan is sanctioned.
+  const [payoutMode, setPayoutMode] = useState<PledgeCollectionMode>("cash");
+  const payoutAccount = useAccountChoice(payoutMode);
   const [payoff, setPayoff] = useState<PledgePayoff | null>(null);
   const [redeeming, setRedeeming] = useState(false);
   const [auctioning, setAuctioning] = useState(false);
@@ -708,6 +715,8 @@ export function PledgeEditorPage() {
         setError(null);
         result = await api.sanctionPledge(saved.id, {
           allowAboveLtv: aboveLtv ? allowAboveLtv : false,
+          payoutMode,
+          payoutAccountId: payoutAccount.accountId,
         });
         setPledge(result);
         showToast("Loan sanctioned", "success");
@@ -785,6 +794,7 @@ export function PledgeEditorPage() {
         amountCollected: numericFieldToNumber(amountCollected),
         discount: numericFieldToNumber(redeemDiscount),
         mode: redeemMode,
+        accountId: redeemAccount.accountId,
       });
       setPledge(updated);
       setRedeemOpen(false);
@@ -807,6 +817,7 @@ export function PledgeEditorPage() {
         collectedDate: redeemDate,
         amount: numericFieldToNumber(amountCollected),
         mode: redeemMode,
+        accountId: redeemAccount.accountId,
       });
       setPledge(updated);
       setRedeemOpen(false);
@@ -864,6 +875,9 @@ export function PledgeEditorPage() {
   async function renewLoan(input: {
     renewDate: string;
     mode: PledgePaymentMode;
+    accountId?: number;
+    payoutMode: PledgeCollectionMode;
+    payoutAccountId?: number;
     newLoanAmount: number;
     note: string;
     allowAboveLtv: boolean;
@@ -877,6 +891,9 @@ export function PledgeEditorPage() {
         id: targetId,
         renewDate: input.renewDate,
         mode: input.mode,
+        accountId: input.accountId,
+        payoutMode: input.payoutMode,
+        payoutAccountId: input.payoutAccountId,
         newLoanAmount: input.newLoanAmount,
         note: input.note,
         allowAboveLtv: input.allowAboveLtv,
@@ -1739,7 +1756,7 @@ export function PledgeEditorPage() {
               <button
                 type="button"
                 className="btn secondary"
-                disabled={busy}
+                disabled={busy || redeemAccount.missing}
                 onClick={() => void collectPartial()}
               >
                 Record collection
@@ -1747,7 +1764,7 @@ export function PledgeEditorPage() {
               <button
                 type="button"
                 className="btn"
-                disabled={busy}
+                disabled={busy || redeemAccount.missing}
                 onClick={() => void redeemFull()}
               >
                 Full release
@@ -1843,6 +1860,7 @@ export function PledgeEditorPage() {
                 ))}
               </select>
             </label>
+            <MoneyAccountField choice={redeemAccount} label="Paid into" />
           </div>
           <p className="muted">
             Collect {formatCurrency(numericFieldToNumber(amountCollected))} and write
@@ -1897,17 +1915,61 @@ export function PledgeEditorPage() {
       ) : null}
 
       {sanctionOpen ? (
-        <ConfirmDialog
+        <Modal
           title={isActiveLoan ? "Update loan" : "Sanction loan"}
-          message={`Sanction loan ${displayBillNo} for ${formatCurrency(netPaid)} net paid?`}
-          confirmLabel={isActiveLoan ? "Update" : "Sanction loan"}
-          danger={false}
-          onCancel={() => {
+          onClose={() => {
             setSanctionOpen(false);
             setAfterSanction(null);
           }}
-          onConfirm={() => void sanctionLoan()}
-        />
+          footer={
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="btn secondary"
+                onClick={() => {
+                  setSanctionOpen(false);
+                  setAfterSanction(null);
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn"
+                autoFocus
+                disabled={!isActiveLoan && payoutAccount.missing}
+                onClick={() => void sanctionLoan()}
+              >
+                {isActiveLoan ? "Update" : "Sanction loan"}
+              </button>
+            </div>
+          }
+        >
+          <p className="confirm-dialog-copy">
+            {`Sanction loan ${displayBillNo} for ${formatCurrency(netPaid)} net paid?`}
+          </p>
+          {!isActiveLoan ? (
+            <div className="form-grid">
+              <label>
+                Paid by
+                <select
+                  className="input"
+                  value={payoutMode}
+                  onChange={(event) =>
+                    setPayoutMode(event.target.value as PledgeCollectionMode)
+                  }
+                >
+                  {PLEDGE_COLLECTION_MODES.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <MoneyAccountField choice={payoutAccount} label="Paid from" />
+            </div>
+          ) : null}
+        </Modal>
       ) : null}
 
       {auctionOpen && pledge ? (
