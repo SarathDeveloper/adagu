@@ -71,6 +71,8 @@ export const pledgePaymentModeSchema = z.enum([
  * would hide real cash from the drawer and the collections report.
  */
 export const pledgeCollectionModeSchema = z.enum(['cash', 'upi', 'card', 'bank_transfer'])
+/** Day Book account the money lands in or leaves from. */
+export const moneyAccountIdSchema = z.number().int().positive().optional()
 export const paperSizeSchema = z.enum(['a5', 'a4', 'thermal'])
 export const printCopiesSchema = z.number().int().min(1).max(5)
 
@@ -226,6 +228,7 @@ export const FEATURE_KEY_VALUES = [
   'customers',
   'dues',
   'reports',
+  'daybook',
   'settings',
 ] as const
 
@@ -269,6 +272,9 @@ export const dueEntryInputSchema = z.object({
   kind: dueEntryKindSchema,
   amount: z.number().positive(),
   note: z.string().max(500),
+  /** Only for a payment entry: how and where the money came in. */
+  mode: pledgeCollectionModeSchema.optional(),
+  accountId: moneyAccountIdSchema,
 })
 
 export const dueEntryUpdateInputSchema = z.object({
@@ -285,6 +291,7 @@ export const duePaymentInputSchema = z.object({
   entryDate: calendarDateSchema,
   note: z.string().max(500).default(''),
   mode: pledgeCollectionModeSchema.optional(),
+  accountId: moneyAccountIdSchema,
 })
 
 export const reportErrorSchema = z.object({
@@ -347,6 +354,8 @@ export const pledgeUpdateInputSchema = pledgeBaseSchema.extend({
 
 export const pledgeSanctionInputSchema = z.object({
   allowAboveLtv: z.boolean().optional(),
+  payoutMode: pledgeCollectionModeSchema.optional().default('cash'),
+  payoutAccountId: moneyAccountIdSchema,
 })
 
 export const pledgeRedeemInputSchema = z.object({
@@ -355,6 +364,7 @@ export const pledgeRedeemInputSchema = z.object({
   amountCollected: z.number().nonnegative(),
   discount: z.number().nonnegative().optional().default(0),
   mode: pledgeCollectionModeSchema.optional().default('cash'),
+  accountId: moneyAccountIdSchema,
 })
 
 export const pledgeCollectInputSchema = z.object({
@@ -362,6 +372,7 @@ export const pledgeCollectInputSchema = z.object({
   collectedDate: calendarDateSchema,
   amount: z.number().positive(),
   mode: pledgeCollectionModeSchema.optional().default('cash'),
+  accountId: moneyAccountIdSchema,
   reference: z
     .string()
     .trim()
@@ -375,6 +386,7 @@ export const pledgeReleaseItemInputSchema = z.object({
   date: calendarDateSchema,
   amount: z.number().positive(),
   mode: pledgeCollectionModeSchema.optional().default('cash'),
+  accountId: moneyAccountIdSchema,
 })
 
 export const pledgeForfeitInputSchema = z.object({
@@ -386,6 +398,9 @@ export const pledgeRenewInputSchema = z.object({
   id: z.number().int().positive(),
   renewDate: calendarDateSchema,
   mode: pledgeCollectionModeSchema.optional().default('cash'),
+  accountId: moneyAccountIdSchema,
+  payoutMode: pledgeCollectionModeSchema.optional().default('cash'),
+  payoutAccountId: moneyAccountIdSchema,
   newLoanAmount: z.number().positive('The renewed loan must be more than zero').optional(),
   note: z.string().max(500).optional().default(''),
   allowAboveLtv: z.boolean().optional(),
@@ -395,6 +410,8 @@ export const pledgeTopupInputSchema = z.object({
   pledgeId: z.number().int().positive(),
   topupDate: calendarDateSchema,
   amount: z.number().positive(),
+  payoutMode: pledgeCollectionModeSchema.optional().default('cash'),
+  payoutAccountId: moneyAccountIdSchema,
   note: z.string().max(500).optional().default(''),
   allowAboveLtv: z.boolean().optional(),
 })
@@ -410,6 +427,9 @@ export const pledgeAuctionInputSchema = z.object({
   buyerType: z.enum(['outside', 'shop']),
   buyerName: z.string().max(200).optional().default(''),
   saleAmount: z.number().nonnegative(),
+  /** How an outside buyer paid. A shop buyer moves no money. */
+  mode: pledgeCollectionModeSchema.optional().default('cash'),
+  accountId: moneyAccountIdSchema,
   writeOffShortfall: z.boolean().optional().default(false),
   note: z.string().max(500).optional().default(''),
 })
@@ -418,6 +438,7 @@ export const pledgeAuctionSurplusInputSchema = z.object({
   id: z.number().int().positive(),
   surplusPaidDate: calendarDateSchema,
   mode: pledgeCollectionModeSchema.optional().default('cash'),
+  accountId: moneyAccountIdSchema,
 })
 
 export const pledgeShortfallInputSchema = z.object({
@@ -425,6 +446,7 @@ export const pledgeShortfallInputSchema = z.object({
   collectedDate: calendarDateSchema,
   amount: z.number().positive(),
   mode: pledgeCollectionModeSchema.optional().default('cash'),
+  accountId: moneyAccountIdSchema,
 })
 
 export const customerDocumentKindSchema = z.enum(['photo', 'aadhaar', 'pan'])
@@ -601,6 +623,7 @@ export const goldSavingInitialPaymentSchema = z.object({
   amount: z.number().positive(),
   paymentDate: isoDateSchema,
   paymentMode: goldSavingPaymentModeSchema,
+  moneyAccountId: moneyAccountIdSchema,
   transactionRef: z.string().max(120).optional().default(''),
   goldRate: z.number().positive().optional(),
   goldRateOverrideReason: z.string().max(500).optional().default(''),
@@ -641,6 +664,7 @@ export const goldSavingPaymentInputSchema = z.object({
   lateFee: z.number().nonnegative().optional(),
   discount: z.number().nonnegative().optional().default(0),
   paymentMode: goldSavingPaymentModeSchema,
+  moneyAccountId: moneyAccountIdSchema,
   transactionRef: z.string().max(120).optional().default(''),
   goldRate: z.number().positive().optional(),
   goldRateOverrideReason: z.string().max(500).optional().default(''),
@@ -661,6 +685,7 @@ export const goldSavingCancelAccountSchema = z.object({
   reason: z.string().trim().min(1, 'Reason is required').max(500),
   refundDate: isoDateSchema.optional(),
   paymentMode: goldSavingPaymentModeSchema.optional().default('cash'),
+  moneyAccountId: moneyAccountIdSchema,
   transactionRef: z.string().max(120).optional().default(''),
   deductionOverride: z.number().nonnegative().optional(),
 })
@@ -671,6 +696,7 @@ export const goldSavingRedemptionInputSchema = z.object({
   redemptionKind: z.literal('payout'),
   goldWeight: z.number().positive().optional(),
   paymentMode: z.enum(['cash', 'upi', 'bank_transfer']),
+  moneyAccountId: moneyAccountIdSchema,
   transactionRef: z.string().max(120).optional().default(''),
   acceptRateDate: z.boolean().optional().default(false),
   notes: z.string().max(1000).optional().default(''),
@@ -714,4 +740,97 @@ export const hostCrashReportSchema = z.object({
   message: z.string().trim().min(1).max(2000),
   detail: z.string().max(20_000).optional().default(''),
   fatal: z.boolean().optional().default(false),
+})
+
+// ---------------------------------------------------------------- Day Book
+
+const moneyAmountSchema = z.number().positive().max(1_000_000_000)
+const moneyBalanceSchema = z.number().min(-1_000_000_000).max(1_000_000_000)
+
+export const moneyAccountInputSchema = z.object({
+  name: z.string().trim().min(1, 'Account name is required').max(60),
+  kind: z.enum(['cash', 'bank']),
+  bankName: z.string().trim().max(80).optional().default(''),
+  accountNumber: z.string().trim().max(40).optional().default(''),
+  ifsc: z.string().trim().max(20).optional().default(''),
+  openingBalance: moneyBalanceSchema.optional().default(0),
+  isActive: z.boolean().optional().default(true),
+  sortOrder: z.number().int().min(0).max(999).optional().default(0),
+})
+
+export const moneyAccountUpdateSchema = z.object({
+  name: z.string().trim().min(1, 'Account name is required').max(60).optional(),
+  bankName: z.string().trim().max(80).optional(),
+  accountNumber: z.string().trim().max(40).optional(),
+  ifsc: z.string().trim().max(20).optional(),
+  openingBalance: moneyBalanceSchema.optional(),
+  isActive: z.boolean().optional(),
+  isDefault: z.boolean().optional(),
+  sortOrder: z.number().int().min(0).max(999).optional(),
+})
+
+export const dayBookSetupSchema = z.object({
+  startDate: calendarDateSchema,
+  openingBalances: z
+    .array(
+      z.object({
+        accountId: z.number().int().positive(),
+        openingBalance: moneyBalanceSchema,
+      }),
+    )
+    .max(100)
+    .optional()
+    .default([]),
+})
+
+export const manualMoneyEntrySchema = z
+  .object({
+    entryDate: calendarDateSchema,
+    kind: z.enum(['expense', 'other_income', 'owner_in', 'owner_out', 'transfer']),
+    accountId: z.number().int().positive(),
+    toAccountId: z.number().int().positive().optional(),
+    amount: moneyAmountSchema,
+    head: z.string().trim().max(60).optional().default(''),
+    reference: z.string().trim().max(64).optional().default(''),
+    note: z.string().trim().max(500).optional().default(''),
+  })
+  .refine((value) => value.kind !== 'transfer' || value.toAccountId != null, {
+    message: 'Choose the account the money goes to',
+    path: ['toAccountId'],
+  })
+  .refine((value) => value.kind !== 'transfer' || value.toAccountId !== value.accountId, {
+    message: 'A transfer needs two different accounts',
+    path: ['toAccountId'],
+  })
+  .refine((value) => value.kind !== 'expense' || value.head.length > 0, {
+    message: 'Choose an expense head',
+    path: ['head'],
+  })
+
+export const dayBookCloseSchema = z.object({
+  date: calendarDateSchema,
+  counts: z
+    .array(
+      z.object({
+        accountId: z.number().int().positive(),
+        counted: z.number().min(0).max(1_000_000_000),
+      }),
+    )
+    .max(50),
+  note: z.string().trim().max(500).optional().default(''),
+})
+
+export const dayBookReopenSchema = z.object({
+  date: calendarDateSchema,
+  reason: z.string().trim().min(1, 'Say why the day is being reopened').max(500),
+})
+
+export const moneyEntryClearSchema = z.object({
+  clearedDate: calendarDateSchema.nullable(),
+})
+
+export const bankStatementInputSchema = z.object({
+  statementDate: calendarDateSchema,
+  balance: moneyBalanceSchema,
+  note: z.string().trim().max(200).optional().default(''),
 })

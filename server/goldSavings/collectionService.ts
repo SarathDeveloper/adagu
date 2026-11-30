@@ -1,4 +1,11 @@
 import type Database from 'better-sqlite3'
+import { localTodayIso } from '@shared/localDate'
+import {
+  goldSavingLabel,
+  loadMoneyAccountRow,
+  postingsForSource,
+  postToAccount,
+} from '../dayBook/postings'
 import type { GoldSavingPayment, GoldSavingPaymentInput } from '@shared/types'
 import { postPaymentInTx, refreshAccountStatus } from './accountService'
 import {
@@ -104,6 +111,7 @@ export function collectPayment(
           // A discount belongs to the collection, so it lands on the first row.
           discount: index === 0 ? input.discount : 0,
           paymentMode: input.paymentMode,
+          moneyAccountId: input.moneyAccountId,
           transactionRef: input.transactionRef,
           goldRate: input.goldRate,
           goldRateOverrideReason: input.goldRateOverrideReason,
@@ -147,6 +155,25 @@ export function reversePayment(
       throw new Error('Cannot reverse a payment after the account has been redeemed')
     }
     db.prepare(`UPDATE gold_saving_payments SET status = 'reversed' WHERE id = ?`).run(id)
+    // The money goes back out of the account it came into, on the day of the
+    // reversal, so a closed day keeps the totals it was counted with.
+    const original = postingsForSource(db, 'gs_payment', payment.id).find(
+      (row) => row.direction === 'in',
+    )
+    const originalAccount = original ? loadMoneyAccountRow(db, original.account_id) : undefined
+    if (original && originalAccount) {
+      postToAccount(db, originalAccount, {
+        date: localTodayIso(),
+        mode: original.mode,
+        direction: 'out',
+        amount: original.amount,
+        category: 'gs_reversal',
+        sourceType: 'gs_payment_reversal',
+        sourceId: payment.id,
+        description: `${goldSavingLabel(db, payment.account_id)} · Reversed ${payment.receipt_no}`,
+        note: reason,
+      })
+    }
     if (payment.installment_id) {
       db.prepare(
         `UPDATE gold_saving_installments SET status = 'due', paid_at = NULL WHERE id = ?`,

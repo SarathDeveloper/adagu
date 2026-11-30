@@ -11,6 +11,7 @@ import { daysBetween } from '@shared/billing/pledgeMath'
 import { localTodayIso } from '@shared/localDate'
 import { HttpError } from '../lib/http'
 import { syncDueEntryForPledge } from '../dues/pledgeSync'
+import { pledgeLabel, postMoney, removePostings } from '../dayBook/postings'
 import {
   capLedgerDate,
   loadPledgeCore,
@@ -27,6 +28,13 @@ import {
 
 const EPSILON = 0.01
 
+const PAYMENT_KIND_WORDS: Partial<Record<PledgePaymentKind, string>> = {
+  interest: 'Interest',
+  part: 'Part payment',
+  redeem: 'Redeemed',
+  renewal: 'Renewal interest',
+}
+
 export type RecordPledgePaymentInput = {
   pledgeId: number
   date: string
@@ -41,7 +49,12 @@ export type RecordPledgePaymentInput = {
   closeWhenSettled?: boolean
   /** Allow recording on a forfeited (auctioned) pledge, e.g. auction shortfall. */
   allowForfeited?: boolean
+  /** Day Book account the money landed in. */
+  accountId?: number | null
 }
+
+/** Modes that are bookkeeping only: no money enters a drawer or a bank. */
+const NON_MONEY_MODES = new Set<PledgePaymentMode>(['transfer', 'auction'])
 
 export function requireActivePledge(
   db: Database.Database,
@@ -200,6 +213,21 @@ export function recordPledgePayment(
      ) VALUES (?, ?, 'payment', ?, ?, ?, ?, ?, datetime('now'))`,
   ).run(pledge.customer_id, input.date, amount, note, input.mode, pledge.id, paymentId)
 
+  if (!NON_MONEY_MODES.has(input.mode)) {
+    postMoney(db, {
+      date: input.date,
+      mode: input.mode,
+      accountId: input.accountId,
+      direction: 'in',
+      amount,
+      category: 'adagu_collection',
+      sourceType: 'pledge_payment',
+      sourceId: paymentId,
+      description: `${pledgeLabel(db, pledge.id)} · ${PAYMENT_KIND_WORDS[input.kind] ?? 'Payment'}`,
+      reference: input.reference ?? '',
+    })
+  }
+
   const collected = syncPledgeCollected(db, pledge.id)
 
   // A forfeited loan keeps its status: collecting the shortfall settles the
@@ -286,6 +314,8 @@ export function deleteLatestPledgePayment(
      WHERE released_payment_id = ?`,
   ).run(row.id)
 
+  // Refuses when the money sits on a closed Day Book day.
+  removePostings(db, 'pledge_payment', row.id)
   db.prepare('DELETE FROM customer_dues WHERE pledge_payment_id = ?').run(row.id)
   db.prepare('DELETE FROM pledge_payments WHERE id = ?').run(row.id)
 

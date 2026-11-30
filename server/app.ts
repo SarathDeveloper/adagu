@@ -11,12 +11,14 @@ import {
 } from './auth/middleware'
 import { getDbPath } from './db'
 import { errorMiddleware } from './lib/http'
+import { bindRequestContext } from './lib/requestContext'
 import { getLogsDir } from './lib/logger'
 import { localHostOnly, sameOriginWrites, securityHeaders } from './lib/requestGuards'
 import authRoutes from './routes/auth.routes'
 import backupRoutes from './routes/backup.routes'
 import customersRoutes from './routes/customers.routes'
 import dashboardRoutes from './routes/dashboard.routes'
+import dayBookRoutes, { moneyAccountOptionsRouter } from './routes/dayBook.routes'
 import diagnosticsRoutes from './routes/diagnostics.routes'
 import duesRoutes from './routes/dues.routes'
 import metalRatesRoutes from './routes/metalRates.routes'
@@ -40,6 +42,7 @@ export function createApp(): express.Express {
   app.use(securityHeaders)
   app.use(express.json({ limit: '2mb' }))
   app.use(attachSession)
+  app.use(bindRequestContext)
   // Shop letterhead images are public and cached; customer KYC files and
   // pledge photos need a signed-in user, are decrypted on the way out and are
   // never cached (see uploads.routes.ts).
@@ -71,6 +74,8 @@ export function createApp(): express.Express {
   app.use('/api/settings', settingsRoutes)
   app.use('/api/reports', requireAuth, requireFeature('reports'), reportsRoutes)
   app.use('/api/gold-savings', requireAuth, requireFeature('gold_savings'), goldSavingsRoutes)
+  app.use('/api/day-book', requireAuth, requireFeature('daybook'), dayBookRoutes)
+  app.use('/api/money-accounts', requireAuth, moneyAccountOptionsRouter)
   app.use('/api/system', systemRoutes)
 
   app.use('/api', (_req, res) => {

@@ -1,4 +1,5 @@
 import type Database from 'better-sqlite3'
+import { goldSavingLabel, postMoney } from '../dayBook/postings'
 import { addCalendarMonths, computeLateFee, goldWeightFromAmount, roundMoney } from '@shared/goldSavings/math'
 import { localTodayIso } from '@shared/localDate'
 import type {
@@ -120,6 +121,8 @@ export function postPaymentInTx(
     lateFee?: number
     discount?: number
     paymentMode: GoldSavingPaymentMode
+    /** Day Book account the money landed in. */
+    moneyAccountId?: number | null
     transactionRef?: string
     goldRate?: number
     goldRateOverrideReason?: string
@@ -262,6 +265,19 @@ export function postPaymentInTx(
   db.prepare(
     `UPDATE gold_saving_installments SET status = 'paid', paid_at = ? WHERE id = ?`,
   ).run(input.paymentDate, installment.id)
+
+  postMoney(db, {
+    date: input.paymentDate,
+    mode: input.paymentMode,
+    accountId: input.moneyAccountId,
+    direction: 'in',
+    amount: totalReceived,
+    category: 'gs_collection',
+    sourceType: 'gs_payment',
+    sourceId: paymentId,
+    description: `${goldSavingLabel(db, account.id)} · Installment ${installment.installment_no} · ${receiptNo}`,
+    reference: input.transactionRef ?? '',
+  })
 
   insertLedger(db, {
     accountId: account.id,
@@ -505,6 +521,7 @@ function postInitial(
     paymentDate: payment.paymentDate,
     amount: payment.amount,
     paymentMode: payment.paymentMode,
+    moneyAccountId: payment.moneyAccountId,
     transactionRef: payment.transactionRef,
     goldRate: payment.goldRate,
     goldRateOverrideReason: payment.goldRateOverrideReason,
@@ -590,6 +607,19 @@ export function cancelAccount(
       input.reason,
       user.id,
     )
+    const refundId = (db.prepare('SELECT last_insert_rowid() AS id').get() as { id: number }).id
+    postMoney(db, {
+      date: refundDate,
+      mode: input.paymentMode ?? 'cash',
+      accountId: input.moneyAccountId,
+      direction: 'out',
+      amount: refundAmount,
+      category: 'gs_refund',
+      sourceType: 'gs_refund',
+      sourceId: refundId,
+      description: `${goldSavingLabel(db, id)} · Refund ${voucherNo}`,
+      reference: input.transactionRef ?? '',
+    })
 
     if (goldForfeited !== 0 || refundAmount !== 0) {
       insertLedger(db, {

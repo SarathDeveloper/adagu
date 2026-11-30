@@ -79,6 +79,7 @@ export function getMigrations(): { version: number; sql: string; disableForeignK
     { version: 69, sql: loadMigrationSql('069_customer_documents_notes.sql') },
     { version: 70, sql: loadMigrationSql('070_reminder_queue_upi.sql') },
     { version: 71, sql: loadMigrationSql('071_kyc_key_wraps.sql') },
+    { version: 72, sql: loadMigrationSql('072_day_book.sql') },
   ]
 }
 

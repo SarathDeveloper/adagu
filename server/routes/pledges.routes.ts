@@ -55,6 +55,7 @@ import { displayValue, writeSealedFile } from '../lib/kycCrypto'
 import { sniffUploadBuffer } from '../customers/documents'
 import { loadShopSettings } from '../lib/settingsStore'
 import { loadPledgeAuction } from '../pledges/auctions'
+import { pledgeLabel, postMoney, removePostings } from '../dayBook/postings'
 import { loadPledgeCore, loadPledgePayments } from '../pledges/ledger'
 import { addPledgePhoto, deletePledgePhoto, loadPledgePhotos } from '../pledges/photos'
 import { computePledgePayoff, deleteLatestPledgePayment, recordPledgePayment } from '../pledges/payments'
@@ -615,6 +616,21 @@ router.post(
         req.user?.role === 'admin',
       )
       db.prepare(`UPDATE pledges SET status = 'active' WHERE id = ?`).run(id)
+      // The customer leaves with the loan less any charges withheld.
+      postMoney(db, {
+        date: row.pledge_date,
+        mode: body.payoutMode ?? 'cash',
+        accountId: body.payoutAccountId,
+        direction: 'out',
+        amount: roundMoney(row.loan_amount - (row.charges ?? 0)),
+        category: 'adagu_loan',
+        sourceType: 'pledge_sanction',
+        sourceId: id,
+        description:
+          (row.charges ?? 0) > EPSILON
+            ? `${pledgeLabel(db, id)} · Loan ${row.loan_amount.toFixed(2)} less charges ${row.charges.toFixed(2)}`
+            : `${pledgeLabel(db, id)} · Loan`,
+      })
       syncDueEntryForPledge(db, id)
       return mapPledge(db, getPledgeRow(db, id))
     })
@@ -648,6 +664,7 @@ router.post(
         amount: input.amountCollected,
         discount: input.discount ?? 0,
         mode: input.mode ?? 'cash',
+        accountId: input.accountId,
         kind: 'redeem',
         note: `Redeemed ${payoff.payoff.toFixed(2)}`,
       })
@@ -672,6 +689,7 @@ router.post(
         date: input.collectedDate,
         amount: input.amount,
         mode: input.mode ?? 'cash',
+        accountId: input.accountId,
         kind: interestOnly ? 'interest' : 'part',
         note: interestOnly ? 'Interest collected' : 'Partial collection',
         reference: input.reference ?? '',
@@ -721,6 +739,7 @@ router.post(
         date: input.date,
         amount: roundMoney(input.amount),
         mode: input.mode ?? 'cash',
+        accountId: input.accountId,
         kind: 'part',
         note: `Released: ${item?.description?.trim() || 'jewel'}`,
         closeWhenSettled: false,
@@ -1006,6 +1025,23 @@ router.post(
         id,
       )
 
+      if (input.buyerType === 'outside') {
+        // The whole sale comes in, including any surplus held for the customer.
+        postMoney(db, {
+          date: input.auctionDate,
+          mode: input.mode ?? 'cash',
+          accountId: input.accountId,
+          direction: 'in',
+          amount: sale,
+          category: 'adagu_auction_sale',
+          sourceType: 'pledge_auction',
+          sourceId: auction.id,
+          description: input.buyerName
+            ? `${pledgeLabel(db, id)} · Auction sale to ${input.buyerName}`
+            : `${pledgeLabel(db, id)} · Auction sale`,
+        })
+      }
+
       db.prepare(
         `UPDATE pledges SET status = 'forfeited', redeemed_date = ? WHERE id = ?`,
       ).run(input.auctionDate, id)
@@ -1034,6 +1070,19 @@ router.post(
       db.prepare(
         `UPDATE pledge_auctions SET surplus_paid_date = ?, surplus_mode = ? WHERE pledge_id = ?`,
       ).run(input.surplusPaidDate, input.mode ?? 'cash', id)
+      // Marking it paid again replaces the earlier posting.
+      removePostings(db, 'pledge_auction_surplus', auction.id)
+      postMoney(db, {
+        date: input.surplusPaidDate,
+        mode: input.mode ?? 'cash',
+        accountId: input.accountId,
+        direction: 'out',
+        amount: auction.surplusAmount,
+        category: 'adagu_auction_surplus',
+        sourceType: 'pledge_auction_surplus',
+        sourceId: auction.id,
+        description: `${pledgeLabel(db, id)} · Auction surplus returned`,
+      })
       return loadPledgeAuction(db, id)
     })
     res.json(tx())
@@ -1062,6 +1111,7 @@ router.post(
           date: input.renewDate,
           amount: payoff.interestDue,
           mode: input.mode ?? 'cash',
+          accountId: input.accountId,
           kind: 'renewal',
           note: input.note ? `Renewal interest · ${input.note}` : 'Renewal interest',
           closeWhenSettled: false,
@@ -1100,6 +1150,7 @@ router.post(
           date: input.renewDate,
           amount: shortfall,
           mode: input.mode ?? 'cash',
+          accountId: input.accountId,
           kind: 'part',
           note: 'Principal collected on renewal',
         })
@@ -1144,6 +1195,18 @@ router.post(
       const newId = Number(inserted.lastInsertRowid)
       insertItems(db, newId, heldItems)
       db.prepare('UPDATE pledges SET renewed_to_id = ? WHERE id = ?').run(newId, id)
+      // A renewal that grows the loan hands the difference to the customer.
+      postMoney(db, {
+        date: input.renewDate,
+        mode: input.payoutMode ?? 'cash',
+        accountId: input.payoutAccountId,
+        direction: 'out',
+        amount: roundMoney(newLoan - transferAmount),
+        category: 'adagu_renewal_loan',
+        sourceType: 'pledge_renewal',
+        sourceId: newId,
+        description: `${pledgeLabel(db, newId)} · Extra on renewal of ${row.receipt_no}`,
+      })
       syncDueEntryForPledge(db, newId)
 
       return mapPledge(db, getPledgeRow(db, newId))
@@ -1218,10 +1281,23 @@ router.post(
         req.user?.role === 'admin',
       )
 
-      db.prepare(
-        `INSERT INTO pledge_topups (pledge_id, topup_date, amount, interest_pct, note, after_payment_id)
-         VALUES (?, ?, ?, ?, ?, ?)`,
-      ).run(id, input.topupDate, input.amount, row.interest_pct, input.note ?? '', lastPayment.id ?? 0)
+      const topup = db
+        .prepare(
+          `INSERT INTO pledge_topups (pledge_id, topup_date, amount, interest_pct, note, after_payment_id)
+           VALUES (?, ?, ?, ?, ?, ?)`,
+        )
+        .run(id, input.topupDate, input.amount, row.interest_pct, input.note ?? '', lastPayment.id ?? 0)
+      postMoney(db, {
+        date: input.topupDate,
+        mode: input.payoutMode ?? 'cash',
+        accountId: input.payoutAccountId,
+        direction: 'out',
+        amount: input.amount,
+        category: 'adagu_topup',
+        sourceType: 'pledge_topup',
+        sourceId: Number(topup.lastInsertRowid),
+        description: `${pledgeLabel(db, id)} · Extra loan`,
+      })
 
       syncDueEntryForPledge(db, id)
       return mapPledge(db, getPledgeRow(db, id))
@@ -1263,6 +1339,7 @@ router.post(
         date: input.collectedDate,
         amount: input.amount,
         mode: input.mode ?? 'cash',
+        accountId: input.accountId,
         kind: 'part',
         note: 'Auction shortfall collected',
         allowForfeited: true,

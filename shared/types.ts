@@ -206,6 +206,9 @@ export interface DueEntryInput {
   kind: DueEntryKind
   amount: number
   note: string
+  /** Only for a payment entry. */
+  mode?: PledgeCollectionMode
+  accountId?: number
 }
 
 export interface DuePaymentInput {
@@ -214,6 +217,7 @@ export interface DuePaymentInput {
   entryDate: string
   note: string
   mode?: PledgePaymentMode
+  accountId?: number
 }
 
 export interface CustomerDuesColumn {
@@ -332,6 +336,7 @@ export type FeatureKey =
   | 'reports'
   | 'settings'
   | 'gold_savings'
+  | 'daybook'
 
 export const FEATURE_KEYS: FeatureKey[] = [
   'dashboard',
@@ -340,6 +345,7 @@ export const FEATURE_KEYS: FeatureKey[] = [
   'customers',
   'dues',
   'reports',
+  'daybook',
   'settings',
 ]
 
@@ -390,6 +396,16 @@ export type PledgePaymentKind =
   | 'transfer'
   | 'auction'
   | 'legacy'
+
+/** Modes a person can pick at the counter. */
+export type PledgeCollectionMode = 'cash' | 'upi' | 'card' | 'bank_transfer'
+
+export interface PledgeSanctionInput {
+  allowAboveLtv?: boolean
+  /** How the loan money was handed over, and from which Day Book account. */
+  payoutMode?: PledgeCollectionMode
+  payoutAccountId?: number
+}
 
 export type PledgePaymentMode =
   | 'cash'
@@ -611,6 +627,9 @@ export interface PledgeTopupInput {
   pledgeId: number
   topupDate: string
   amount: number
+  /** How the loan money was handed over, and from which Day Book account. */
+  payoutMode?: PledgeCollectionMode
+  payoutAccountId?: number
   note?: string
   /** Admin-only override that lets the top-up push the loan above shop LTV. */
   allowAboveLtv?: boolean
@@ -642,12 +661,16 @@ export interface PledgeRedeemInput {
   amountCollected: number
   discount?: number
   mode?: PledgePaymentMode
+  /** Day Book account the money lands in (or leaves from). */
+  accountId?: number
 }
 
 export interface PledgeReleaseItemInput {
   date: string
   amount: number
   mode?: PledgePaymentMode
+  /** Day Book account the money lands in (or leaves from). */
+  accountId?: number
 }
 
 export interface PledgeCollectInput {
@@ -655,6 +678,8 @@ export interface PledgeCollectInput {
   collectedDate: string
   amount: number
   mode?: PledgePaymentMode
+  /** Day Book account the money lands in (or leaves from). */
+  accountId?: number
   /** UPI / bank transaction reference. */
   reference?: string
 }
@@ -668,6 +693,11 @@ export interface PledgeRenewInput {
   id: number
   renewDate: string
   mode?: PledgePaymentMode
+  /** Day Book account the money lands in (or leaves from). */
+  accountId?: number
+  /** How the loan money was handed over, and from which Day Book account. */
+  payoutMode?: PledgeCollectionMode
+  payoutAccountId?: number
   newLoanAmount?: number
   note?: string
   /** Admin-only override that lets the renewal push above shop LTV. */
@@ -708,6 +738,10 @@ export interface PledgeAuctionInput {
   buyerType: PledgeAuctionBuyerType
   buyerName?: string
   saleAmount: number
+  /** How an outside buyer paid. A shop buyer moves no money. */
+  mode?: PledgeCollectionMode
+  /** Day Book account the money lands in (or leaves from). */
+  accountId?: number
   writeOffShortfall?: boolean
   note?: string
 }
@@ -716,6 +750,8 @@ export interface PledgeAuctionSurplusInput {
   id: number
   surplusPaidDate: string
   mode?: PledgePaymentMode
+  /** Day Book account the money lands in (or leaves from). */
+  accountId?: number
 }
 
 export interface PledgeShortfallInput {
@@ -723,6 +759,8 @@ export interface PledgeShortfallInput {
   collectedDate: string
   amount: number
   mode?: PledgePaymentMode
+  /** Day Book account the money lands in (or leaves from). */
+  accountId?: number
 }
 
 export type GoldSavingSchemeStatus = 'active' | 'inactive'
@@ -843,6 +881,8 @@ export interface GoldSavingCancelInput {
   reason: string
   refundDate?: string
   paymentMode?: GoldSavingPaymentMode
+  /** Day Book account the money lands in or leaves from. */
+  moneyAccountId?: number
   transactionRef?: string
   deductionOverride?: number
 }
@@ -882,6 +922,8 @@ export interface GoldSavingInitialPaymentInput {
   amount: number
   paymentDate: string
   paymentMode: GoldSavingPaymentMode
+  /** Day Book account the money lands in or leaves from. */
+  moneyAccountId?: number
   transactionRef?: string
   goldRate?: number
   goldRateOverrideReason?: string
@@ -961,6 +1003,8 @@ export interface GoldSavingPaymentInput {
   lateFee?: number
   discount?: number
   paymentMode: GoldSavingPaymentMode
+  /** Day Book account the money lands in or leaves from. */
+  moneyAccountId?: number
   transactionRef?: string
   goldRate?: number
   goldRateOverrideReason?: string
@@ -1031,6 +1075,8 @@ export interface GoldSavingRedemptionInput {
   redemptionKind: 'payout'
   goldWeight?: number
   paymentMode: GoldSavingPaymentMode
+  /** Day Book account the money lands in or leaves from. */
+  moneyAccountId?: number
   transactionRef?: string
   acceptRateDate?: boolean
   notes?: string

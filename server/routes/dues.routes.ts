@@ -19,6 +19,7 @@ import type {
 } from '@shared/types'
 import type Database from 'better-sqlite3'
 import { getDatabase } from '../db'
+import { postingsForSource, postMoney, removePostings } from '../dayBook/postings'
 import { refreshActivePledgeDues } from '../dues/pledgeSync'
 import { userHasFeature } from '../auth/middleware'
 import { asyncHandler, HttpError, parseBody, parseIdParam } from '../lib/http'
@@ -280,6 +281,7 @@ function insertPayment(
     note: string
     mode: string | null
     pledgeId: number | null
+    accountId?: number | null
   },
 ): DueEntry {
   const result = db
@@ -288,8 +290,34 @@ function insertPayment(
        VALUES (?, ?, 'payment', ?, ?, ?, NULL, ?, datetime('now'))`,
     )
     .run(input.customerId, input.entryDate, input.amount, input.note, input.mode, input.pledgeId)
+  const id = Number(result.lastInsertRowid)
+  postDuePayment(db, id, input.accountId)
+  return loadDueEntry(db, id)
+}
 
-  return loadDueEntry(db, Number(result.lastInsertRowid))
+/** Post a manual (non-Adagu) dues payment to the Day Book. */
+function postDuePayment(db: Database.Database, dueId: number, accountId?: number | null): void {
+  const row = db
+    .prepare(
+      `SELECT d.entry_date, d.amount, d.mode, d.note, COALESCE(c.name, '') AS name
+       FROM customer_dues d LEFT JOIN customers c ON c.id = d.customer_id
+       WHERE d.id = ? AND d.kind = 'payment' AND d.pledge_id IS NULL`,
+    )
+    .get(dueId) as
+    | { entry_date: string; amount: number; mode: string | null; note: string; name: string }
+    | undefined
+  if (!row) return
+  postMoney(db, {
+    date: row.entry_date,
+    mode: row.mode || 'cash',
+    accountId,
+    direction: 'in',
+    amount: row.amount,
+    category: 'due_collection',
+    sourceType: 'due_payment',
+    sourceId: dueId,
+    description: [row.name, row.note].filter(Boolean).join(' · ') || 'Dues payment',
+  })
 }
 
 router.get(
@@ -356,14 +384,26 @@ router.post(
       throw new Error('Customer not found')
     }
 
-    const result = db
-      .prepare(
-        `INSERT INTO customer_dues (customer_id, entry_date, kind, amount, note, created_at)
-         VALUES (?, ?, ?, ?, ?, datetime('now'))`,
-      )
-      .run(input.customerId, input.entryDate, input.kind, input.amount, input.note)
-
-    res.status(201).json(loadDueEntry(db, Number(result.lastInsertRowid)))
+    const tx = db.transaction(() => {
+      const isPayment = input.kind === 'payment'
+      const result = db
+        .prepare(
+          `INSERT INTO customer_dues (customer_id, entry_date, kind, amount, note, mode, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, datetime('now'))`,
+        )
+        .run(
+          input.customerId,
+          input.entryDate,
+          input.kind,
+          input.amount,
+          input.note,
+          isPayment ? (input.mode ?? 'cash') : null,
+        )
+      const id = Number(result.lastInsertRowid)
+      if (isPayment) postDuePayment(db, id, input.accountId)
+      return loadDueEntry(db, id)
+    })
+    res.status(201).json(tx())
   }),
 )
 
@@ -384,13 +424,20 @@ router.put(
       throw new Error('Adagu-linked entries cannot be edited')
     }
 
-    db.prepare(
-      `UPDATE customer_dues
-       SET entry_date = ?, kind = ?, amount = ?, note = ?
-       WHERE id = ?`,
-    ).run(input.entryDate, input.kind, input.amount, input.note, input.id)
-
-    res.json(loadDueEntry(db, input.id))
+    const tx = db.transaction(() => {
+      // The money keeps the account it was first posted to.
+      const previous = postingsForSource(db, 'due_payment', input.id)[0]
+      removePostings(db, 'due_payment', input.id)
+      db.prepare(
+        `UPDATE customer_dues
+         SET entry_date = ?, kind = ?, amount = ?, note = ?,
+             mode = CASE WHEN ? = 'payment' THEN COALESCE(mode, 'cash') ELSE mode END
+         WHERE id = ?`,
+      ).run(input.entryDate, input.kind, input.amount, input.note, input.kind, input.id)
+      if (input.kind === 'payment') postDuePayment(db, input.id, previous?.account_id)
+      return loadDueEntry(db, input.id)
+    })
+    res.json(tx())
   }),
 )
 
@@ -441,6 +488,7 @@ router.delete(
         return
       }
 
+      removePostings(db, 'due_payment', id)
       const result = db.prepare('DELETE FROM customer_dues WHERE id = ?').run(id)
       if (result.changes === 0) {
         throw new Error('Due entry not found')
@@ -487,6 +535,7 @@ router.post(
           date: input.entryDate,
           amount: input.amount,
           mode: input.mode ?? 'cash',
+          accountId: input.accountId,
           kind,
           note,
         })
@@ -500,6 +549,7 @@ router.post(
         note,
         mode: input.mode ?? 'cash',
         pledgeId: null,
+        accountId: input.accountId,
       })
     })
     res.json(tx())

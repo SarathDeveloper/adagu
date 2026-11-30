@@ -1,4 +1,5 @@
 import type Database from 'better-sqlite3'
+import { goldSavingLabel, postMoney } from '../dayBook/postings'
 import { roundGoldGrams, roundMoney } from '@shared/goldSavings/math'
 import type { GoldSavingRedemption, GoldSavingRedemptionInput, GoldSavingRedemptionKind } from '@shared/types'
 import { eligibleBonusGoldForAccount } from './bonus'
@@ -42,6 +43,8 @@ export interface RedeemInTxInput {
   goldRate?: number
   payoutAmount?: number
   paymentMode?: string
+  /** Day Book account the payout left from. */
+  moneyAccountId?: number | null
   transactionRef?: string
   notes?: string
   bonusType?: string
@@ -84,6 +87,19 @@ export function redeemInTx(db: Database.Database, input: RedeemInTxInput): numbe
       input.transactionRef ?? '',
     )
   const redemptionId = Number(result.lastInsertRowid)
+
+  postMoney(db, {
+    date: input.redemptionDate,
+    mode: input.paymentMode ?? 'cash',
+    accountId: input.moneyAccountId,
+    direction: 'out',
+    amount: input.payoutAmount ?? 0,
+    category: 'gs_payout',
+    sourceType: 'gs_redemption',
+    sourceId: redemptionId,
+    description: `${goldSavingLabel(db, account.id)} · Payout ${receiptNo}`,
+    reference: input.transactionRef ?? '',
+  })
 
   if (input.bonusGold > 0) {
     insertLedger(db, {
@@ -188,6 +204,7 @@ export function processRedemption(
       goldRate: resolved.rate,
       payoutAmount,
       paymentMode: input.paymentMode,
+      moneyAccountId: input.moneyAccountId,
       transactionRef: input.transactionRef ?? '',
       notes: input.notes ?? '',
       bonusType: scheme.bonus_type,
