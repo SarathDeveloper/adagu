@@ -11240,3 +11240,211 @@ kbd {
   color: var(--text-muted);
   font-size: 0.875rem;
 }
+
+/* ---------- Day Book account picker in money windows ---------- */
+.money-account-problem {
+  margin: 0.5rem 0 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-size: 0.8125rem;
+}
+
+select.input[aria-invalid='true'] {
+  border-color: var(--warning);
+}
+
+/* ---------- Day Book ---------- */
+.day-book-page > .card,
+.day-book-page > .data-table,
+.day-book-setup > .card {
+  margin-bottom: 1rem;
+}
+.day-book-page > .day-book-date-bar {
+  padding: 0.6rem 1rem;
+}
+.day-book-date-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.day-book-date-input {
+  max-width: 11rem;
+}
+.day-book-status-note {
+  font-size: 0.8125rem;
+}
+.day-book-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem 0;
+}
+.day-book-section-head .settings-section-title {
+  margin: 0;
+}
+.day-book-account-filter {
+  max-width: 14rem;
+}
+.day-book-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.day-book-category dl {
+  margin: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+.day-book-category dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.2rem 0;
+  border-bottom: 1px dashed var(--border);
+}
+.day-book-category dt,
+.day-book-category dd {
+  margin: 0;
+}
+.day-book-category .day-book-category-total {
+  border-bottom: 0;
+  border-top: 1px solid var(--border-strong);
+  padding-top: 0.4rem;
+  font-weight: 700;
+}
+.day-book-category--in .day-book-category-total dd {
+  color: var(--success);
+}
+.day-book-category--out .day-book-category-total dd {
+  color: var(--danger);
+}
+.day-book-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+.day-book-in {
+  color: var(--success);
+}
+.day-book-out {
+  color: var(--danger);
+}
+.day-book-excess {
+  color: var(--success);
+  font-weight: 600;
+}
+.day-book-short {
+  color: var(--danger);
+  font-weight: 600;
+}
+.day-book-empty {
+  padding: 1rem;
+  margin: 0;
+}
+.day-book-events ul {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+.day-book-amount-input {
+  max-width: 10rem;
+  margin-left: auto;
+}
+.day-book-kind-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.5rem;
+}
+.day-book-kind {
+  padding: 0.45rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.day-book-kind:hover {
+  background: var(--surface-hover);
+}
+.day-book-kind.active {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+.day-book-count-table,
+.day-book-setup-table {
+  width: 100%;
+  margin-bottom: 0.75rem;
+}
+.day-book-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.day-book-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.day-book-link:hover {
+  text-decoration: underline;
+}
+.day-book-default {
+  margin-left: 0.4rem;
+}
+.day-book-inactive {
+  opacity: 0.6;
+}
+.day-book-row-actions {
+  white-space: nowrap;
+}
+.day-book-clickable {
+  cursor: pointer;
+}
+.day-book-clickable:hover {
+  background: var(--surface-hover);
+}
+.day-book-ledger {
+  display: grid;
+  gap: 1rem;
+}
+.day-book-ledger-range {
+  max-width: 28rem;
+}
+.day-book-ledger-table {
+  width: 100%;
+}
+.day-book-statements {
+  border-top: 1px solid var(--border);
+  padding-top: 1rem;
+}
+
+@media (max-width: 760px) {
+  .day-book-split {
+    grid-template-columns: 1fr;
+  }
+  .day-book-section-head {
+    flex-wrap: wrap;
+  }
+  .day-book-date-input {
+    max-width: none;
+    flex: 1;
+  }
+}

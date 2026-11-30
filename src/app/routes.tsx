@@ -5,6 +5,7 @@ import { LoginPage } from '../features/auth/LoginPage'
 import { AdaguLayout } from '../features/pledges/AdaguLayout'
 import { PledgeEditorRoute } from './PledgeEditorRoute'
 import { ReportsLayout } from '../features/reports/ReportsLayout'
+import { DayBookLayout } from '../features/dayBook/DayBookLayout'
 import {
   GoldSavingsIndexRedirect,
   GoldSavingsLayout,
@@ -22,6 +23,9 @@ import {
   CustomerDetailPage,
   CustomersPage,
   DashboardPage,
+  DayBookAccountsPage,
+  DayBookDayPage,
+  DayBookHistoryPage,
   DuesPage,
   EnrollmentPage,
   GoldSavingsDashboardPage,
@@ -91,6 +95,15 @@ export const router = createBrowserRouter([
           { path: 'customers', element: <CustomersPage /> },
           { path: 'customers/:id', element: <CustomerDetailPage /> },
           { path: 'dues', element: <DuesPage /> },
+          {
+            path: 'day-book',
+            element: <DayBookLayout />,
+            children: [
+              { index: true, element: <DayBookDayPage /> },
+              { path: 'accounts', element: <DayBookAccountsPage /> },
+              { path: 'history', element: <DayBookHistoryPage /> },
+            ],
+          },
           {
             path: 'reports',
             element: <ReportsLayout />,

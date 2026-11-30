@@ -2,6 +2,7 @@ import { useEffect, useState, Suspense } from 'react'
 import { NavLink, Outlet, Navigate, useLocation } from 'react-router-dom'
 import {
   BarChart3,
+  BookOpen,
   Handshake,
   House,
   LogOut,
@@ -38,6 +39,7 @@ const links: {
   { to: '/adagu', label: 'Adagu', icon: Handshake, feature: 'adagu' },
   { to: '/gold-savings', label: 'Gold Savings', icon: PiggyBank, feature: 'gold_savings' },
   { to: '/dues', label: 'Dues', icon: Wallet, feature: 'dues' },
+  { to: '/day-book', label: 'Day Book', icon: BookOpen, feature: 'daybook' },
   { to: '/customers', label: 'Customers', icon: Users, feature: 'customers' },
   { to: '/reports', label: 'Reports', icon: BarChart3, feature: 'reports' },
   { to: '/users', label: 'Users', icon: UserCog, feature: 'users', adminOnly: true },
@@ -57,6 +59,7 @@ function featureForPath(pathname: string): FeatureKey | 'users' | null {
   if (pathname.startsWith('/gold-savings')) return 'gold_savings'
   if (pathname.startsWith('/customers')) return 'customers'
   if (pathname.startsWith('/dues')) return 'dues'
+  if (pathname.startsWith('/day-book')) return 'daybook'
   if (pathname.startsWith('/reports')) return 'reports'
   if (pathname.startsWith('/settings')) return 'settings'
   return null

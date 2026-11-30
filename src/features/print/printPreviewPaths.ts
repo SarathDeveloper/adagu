@@ -16,4 +16,5 @@ export const printPreviewPaths = {
   sample: (kind: SamplePrintKind) => `/print/sample/${kind}`,
   gsPassbook: (accountId: number) => `/print/gs-passbook/${accountId}`,
   gsPayout: (redemptionId: number) => `/print/gs-payout/${redemptionId}`,
+  dayBook: (date: string) => `/print/day-book/${date}`,
 }

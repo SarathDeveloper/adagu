@@ -61,7 +61,11 @@ const CATEGORY_ORDER: MoneyCategory[] = [
   'transfer_out',
 ]
 
-const TRANSFER_CATEGORIES = new Set<MoneyCategory>(['transfer_in', 'transfer_out'])
+/**
+ * Not business money: transfers move it between the shop's own accounts, and a
+ * cash short / excess is shown on its own. Both still change account balances.
+ */
+const NOT_MONEY_FLOW = new Set<MoneyCategory>(['transfer_in', 'transfer_out', 'cash_adjustment'])
 
 // ---------------------------------------------------------------- accounts
 
@@ -594,8 +598,7 @@ function loadEvents(db: Database.Database, date: string): DayBookEvent[] {
 function categoryLines(entries: MoneyEntry[], direction: MoneyDirection): DayBookCategoryLine[] {
   const totals = new Map<MoneyCategory, { amount: number; count: number }>()
   for (const entry of entries) {
-    // Transfers only move money between accounts; they are listed on their own.
-    if (entry.direction !== direction || TRANSFER_CATEGORIES.has(entry.category)) continue
+    if (entry.direction !== direction || NOT_MONEY_FLOW.has(entry.category)) continue
     const current = totals.get(entry.category) ?? { amount: 0, count: 0 }
     current.amount += entry.amount
     current.count += 1
@@ -612,7 +615,7 @@ function categoryLines(entries: MoneyEntry[], direction: MoneyDirection): DayBoo
 function modeLines(entries: MoneyEntry[]): DayBookModeLine[] {
   const totals = new Map<string, DayBookModeLine>()
   for (const entry of entries) {
-    if (TRANSFER_CATEGORIES.has(entry.category) || entry.category === 'cash_adjustment') continue
+    if (NOT_MONEY_FLOW.has(entry.category)) continue
     const mode = entry.mode || 'other'
     const line = totals.get(mode) ?? { mode, moneyIn: 0, moneyOut: 0 }
     if (entry.direction === 'in') line.moneyIn += entry.amount
@@ -632,7 +635,7 @@ function modeLines(entries: MoneyEntry[]): DayBookModeLine[] {
 function sumDirection(entries: MoneyEntry[], direction: MoneyDirection): number {
   return roundMoney(
     entries
-      .filter((entry) => entry.direction === direction && !TRANSFER_CATEGORIES.has(entry.category))
+      .filter((entry) => entry.direction === direction && !NOT_MONEY_FLOW.has(entry.category))
       .reduce((sum, entry) => sum + entry.amount, 0),
   )
 }
@@ -816,7 +819,8 @@ export function dayBookHistory(db: Database.Database, from: string, to: string):
               SUM(CASE WHEN direction = 'in' THEN amount ELSE 0 END) AS money_in,
               SUM(CASE WHEN direction = 'out' THEN amount ELSE 0 END) AS money_out
        FROM money_entries
-       WHERE entry_date BETWEEN ? AND ? AND category NOT IN ('transfer_in', 'transfer_out')
+       WHERE entry_date BETWEEN ? AND ?
+         AND category NOT IN ('transfer_in', 'transfer_out', 'cash_adjustment')
        GROUP BY entry_date`,
     )
     .all(from, to) as { date: string; money_in: number; money_out: number }[]

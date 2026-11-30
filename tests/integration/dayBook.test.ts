@@ -225,6 +225,9 @@ describe('Day Book', () => {
     expect(closed.status).toBe(200)
     expect(closed.body.status).toBe('closed')
     expect(closed.body.accounts[0]).toMatchObject({ counted: 10300, difference: -100, closing: 10300 })
+    // The short changes the drawer balance but is not money spent.
+    expect(closed.body.totals.moneyOut).toBe(9800)
+    expect(closed.body.moneyOut.map((row: { category: string }) => row.category)).toEqual(['adagu_loan'])
 
     const today = await day(TODAY)
     expect(today.accounts.find((line) => line.accountId === counterCashId())?.opening).toBe(10300)

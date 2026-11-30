@@ -1,0 +1,96 @@
+/* Day Book print: A4, black and white only (like every other print). */
+.day-book-print-root {
+  box-sizing: border-box;
+  width: 210mm;
+  min-height: 148mm;
+  margin: 0 auto;
+  color: #000;
+  background: #fff;
+  font-family: Arial, 'Noto Sans Tamil', sans-serif;
+  font-size: 9pt;
+}
+.day-book-print-root *,
+.day-book-print-root *::before,
+.day-book-print-root *::after {
+  box-sizing: border-box;
+}
+.day-book-print {
+  padding: 8mm 8mm 10mm;
+}
+.day-book-print-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 6mm;
+  border-bottom: 1.5pt solid #000;
+  padding-bottom: 3mm;
+  margin-bottom: 4mm;
+}
+.day-book-print-header h1 {
+  margin: 0 0 1mm;
+  font-size: 14pt;
+}
+.day-book-print-header p {
+  margin: 0;
+  font-size: 8pt;
+}
+.day-book-print-title {
+  text-align: right;
+}
+.day-book-print-title h2 {
+  margin: 0 0 1mm;
+  font-size: 12pt;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.day-book-print h3 {
+  margin: 4mm 0 1.5mm;
+  font-size: 9.5pt;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.day-book-print-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.day-book-print-table th,
+.day-book-print-table td {
+  border: 0.4pt solid #666;
+  padding: 1.2mm 1.4mm;
+  text-align: left;
+  vertical-align: top;
+  font-size: 8.5pt;
+}
+.day-book-print-table thead th,
+.day-book-print-table tfoot th {
+  background: #fff;
+  font-weight: 700;
+}
+.day-book-print-table .num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.day-book-print-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5mm;
+}
+.day-book-print-note {
+  margin-top: 3mm;
+}
+.day-book-print-sign {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 16mm;
+  font-size: 8.5pt;
+}
+.day-book-print-sign span {
+  min-width: 45mm;
+  border-top: 0.6pt solid #000;
+  padding-top: 1mm;
+  text-align: center;
+}
+.day-book-print-status {
+  padding: 1rem;
+  font-family: system-ui, sans-serif;
+}

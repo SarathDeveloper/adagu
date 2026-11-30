@@ -32,11 +32,12 @@ This edition ships separately from the full JewelTrackerPro: its own product nam
 2. Adagu (top tabs: Receipts / New Adagu)
 3. Gold Savings (top tabs: Dashboard, Schemes, Enroll, Accounts, Collections, Ledger, Maturity, Overdue, Reports)
 4. Dues
-5. Customers
-6. Reports
-7. Gold & Silver Rates
-8. Users (admin only)
-9. Settings
+5. Day Book (top tabs: Day / Accounts / History)
+6. Customers
+7. Reports
+8. Gold & Silver Rates
+9. Users (admin only)
+10. Settings
 
 Retired paths still resolve: `/billing/*` and `/invoices/*` redirect to `/adagu`; `/inventory/*`, `/products`, `/stock`, `/suppliers` and `/inwards/*` redirect to `/dashboard`.
 
@@ -55,7 +56,7 @@ Role-based access for shop staff and owners.
 - **Login** with username + password (HttpOnly session cookie, 12-hour expiry)
 - **Change password** flow (first sign-in forces a change)
 - **Roles**: **admin** (full access) and **staff** (feature-scoped)
-- **Feature permissions** per staff user: `dashboard`, `adagu`, `gold_savings`, `customers`, `dues`, `reports`, `rates`, `settings`
+- **Feature permissions** per staff user: `dashboard`, `adagu`, `gold_savings`, `customers`, `dues`, `reports`, `daybook`, `settings`
 - **Users page** (admin only): add, edit, activate/deactivate, set role and feature access, reset password, delete
 - A default `admin` account (`admin123`, must change on first sign-in) is created on first run
 
@@ -69,6 +70,7 @@ Role-based access for shop staff and owners.
 | `customers` | `/customers`, `/api/customers` |
 | `dues` | `/dues`, `/api/dues` |
 | `reports` | `/reports/*`, `/api/reports` |
+| `daybook` | `/day-book/*`, `/api/day-book` (the account list at `/api/money-accounts` is open to every signed-in user, for the counter pickers) |
 | `rates` | `/rates`, `/api/metal-rates` |
 | `settings` | `/settings`, `/api/settings`, `/api/backup` |
 | Users | `/users`, `/api/users` (always admin-only) |
@@ -202,6 +204,30 @@ The customer money ledger, Adagu-only in this edition (no tab switcher).
 
 ---
 
+## 6a. Day Book
+
+Every money movement is posted to a named **money account**: a cash wallet (`Counter Cash` exists from migration 072 and is the default cash wallet) or a bank account. Postings live in `money_entries` and are written by `server/dayBook/postings.ts` inside the same transaction as the money event, so they cannot drift.
+
+| Event | Posting |
+|-------|---------|
+| Sanction | out: loan − charges, from the "Paid by" mode/account |
+| Extra loan / renewal that grows the loan | out: the top-up / new loan − carried principal |
+| Interest, part, redeem, renewal interest, release, shortfall | in: every pledge payment whose mode is not `transfer` or `auction` |
+| Auction to an outside buyer | in: the full sale amount; surplus paid back is an out |
+| Gold Savings collection, refund, payout | in / out with `moneyAccountId` |
+| Gold Savings reversal | out on the reversal date, to the original account |
+| Manual dues payment | in |
+| Manual entries | expense, other income, owner in/out, transfer (two linked rows) |
+
+- **Account choice:** an explicit `accountId` must suit the mode (cash ↔ cash wallet; UPI/card/bank ↔ bank). Without one, cash goes to the default wallet and a bank mode uses the only bank account. Before setup an ambiguous payment is not posted; after setup the counter must choose.
+- **Setup** (admin): start date (no earlier than `day_book_installed_on`) and opening balances. Balances are opening balance + postings dated on or after the start date.
+- **Close day:** counts each cash wallet into `day_book_counts`, posts any short/excess as `cash_adjustment` so the next day opens with the counted cash, and marks the day closed in `day_book_days`. A closed day refuses every posting, removal, undo or backdated entry (HTTP 409). Admins reopen with a reason; reopening removes the count and its adjustment. `day_book_events` keeps the history.
+- **Bank checks:** entries can be ticked cleared (`cleared_date`); `bank_statement_balances` compares a typed statement balance with the book and the cleared balance.
+- **Totals:** money in/out and the history exclude transfers and cash short/excess; account balances include them.
+- **Screens:** Day (balances, money in/out, modes, entries, add entry, close/reopen, print, Excel), Accounts (balances, ledger drawer, statement check, admin account management), History (days, short/excess, expenses by head, Excel).
+
+---
+
 ## 7. Customers
 
 - List with search by name/phone, add, edit, delete.
@@ -301,6 +327,7 @@ Print documents are a separate, small `print.html` entry so a preview frame neve
 | `/print/gs-refund/:id` | Gold Savings refund voucher |
 | `/print/gs-call-list` | Overdue call list (bucket filter) |
 | `/print/gs-payout/:id` | Maturity payout voucher |
+| `/print/day-book/:date` | Day Book sheet for one day |
 | `/print/sample/adagu` | Settings sample template |
 
 On Windows previews render in an iframe; on macOS the app prints through the native webview.

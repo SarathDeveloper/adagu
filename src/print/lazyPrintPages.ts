@@ -67,3 +67,8 @@ export const GsPayoutPrintPage = lazy(() =>
     default: module.GsPayoutPrintPage,
   })),
 )
+export const DayBookPrintPage = lazy(() =>
+  import('../features/dayBook/DayBookPrintPage').then((module) => ({
+    default: module.DayBookPrintPage,
+  })),
+)

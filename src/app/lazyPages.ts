@@ -107,3 +107,18 @@ export const SettingsPage = lazy(() =>
 export const UsersPage = lazy(() =>
   import('../features/users/UsersPage').then((module) => ({ default: module.UsersPage })),
 )
+export const DayBookDayPage = lazy(() =>
+  import('../features/dayBook/DayBookDayPage').then((module) => ({
+    default: module.DayBookDayPage,
+  })),
+)
+export const DayBookAccountsPage = lazy(() =>
+  import('../features/dayBook/DayBookAccountsPage').then((module) => ({
+    default: module.DayBookAccountsPage,
+  })),
+)
+export const DayBookHistoryPage = lazy(() =>
+  import('../features/dayBook/DayBookHistoryPage').then((module) => ({
+    default: module.DayBookHistoryPage,
+  })),
+)

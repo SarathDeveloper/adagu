@@ -1,6 +1,7 @@
 import { createBrowserRouter } from 'react-router-dom'
 import { RouteErrorPage } from '../components/RouteErrorPage'
 import {
+  DayBookPrintPage,
   GsBatchReceiptPrintPage,
   GsCallListPrintPage,
   GsPassbookPrintPage,
@@ -43,6 +44,7 @@ export const printRouter = createBrowserRouter([
       { path: '/print/gs-call-list', element: <GsCallListPrintPage /> },
       { path: '/print/gs-batch-receipt/:id', element: <GsBatchReceiptPrintPage /> },
       { path: '/print/gs-payout/:id', element: <GsPayoutPrintPage /> },
+      { path: '/print/day-book/:date', element: <DayBookPrintPage /> },
       {
         // A plain message, not the app's not-found page: that one links into the
         // application, which would navigate this frame away from the document.

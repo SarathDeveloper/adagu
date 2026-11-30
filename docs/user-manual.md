@@ -96,6 +96,7 @@ The left sidebar is the same on every page. A user only sees the items an admini
 | **Adagu** | Pledge receipts and a new loan |
 | **Gold Savings** | Schemes, enrollments, collections, and payout |
 | **Dues** | Interest, extra cash, redeem, renew, and auction |
+| **Day Book** | Cash and bank balances, expenses, and the end-of-day cash count |
 | **Customers** | Names, phones, and each customer's loans and schemes |
 | **Reports** | Adagu and customer lists you can export |
 | **Gold & Silver Rates** | The daily rates used for valuation and payout |
@@ -103,6 +104,8 @@ The left sidebar is the same on every page. A user only sees the items an admini
 | **Settings** | Shop identity, Adagu rules, printers, and backup |
 
 **Adagu** has two tabs: **Receipts** and **New Adagu**.
+
+**Day Book** has three tabs: **Day**, **Accounts**, and **History**.
 
 **Gold Savings** has nine tabs: **Dashboard**, **Schemes**, **Enroll**, **Accounts**, **Collections**, **Ledger**, **Maturity**, **Overdue**, and **Reports**.
 
@@ -233,7 +236,78 @@ Only the latest payment on an **Active** or **Redeemed** loan can be undone, and
 
 ---
 
-## 8. Gold Savings
+## 8. Day Book — cash, banks and the daily close
+
+The Day Book records every rupee that comes in or goes out, in the place it actually went: a **cash wallet** (the counter drawer, a locker) or a **bank account**. You do not type loans or collections here; they arrive by themselves from the counter windows.
+
+### Set it up (administrator, once)
+
+1. Open **Day Book**. The page is **Set up the Day Book**.
+2. **Counter Cash** is already there. Click **Add bank account** for each bank the shop uses (UPI, card and bank payments land in these). Click **Add cash wallet** for a second drawer or the locker.
+3. Type the **Opening balance** of each account: what it holds at the start of the first day.
+4. Choose the **Start date** and click **Start the Day Book**.
+
+Until this is done, cash collections are still recorded in **Counter Cash**, but UPI and bank payments are not tracked.
+
+### At the counter: choose where the money went
+
+Every money window now has an account choice next to **Mode**:
+
+- **Paid into** on collections: interest, redeem, part payments, release of one jewel, auction shortfall, and Gold Savings installments.
+- **Paid by** and **Paid from** when the shop pays out: a new loan at **Sanction loan**, **Extra loan**, a renewal that gives the customer more, Gold Savings refunds and maturity payouts.
+- **Sale paid by** and **Paid into** when an outside buyer pays for an auctioned loan.
+
+Cash goes to the default cash wallet unless you choose another. For UPI, card and bank, choose the bank account the money actually reached; the save button stays grey until you do.
+
+### The Day tab
+
+- The cards show **Cash at start**, **Money in**, **Money out**, and **Cash expected now**.
+- **Balances** lists every wallet and bank: opening, in, out, and closing.
+- **Money in** and **Money out** group the day by type (Adagu collections, loans paid, expenses, and so on).
+- **Entries** lists every posting with the account, mode and who made it.
+- Use the arrows or the date box to look at another day.
+
+### Add an expense or other entry
+
+Click **Add entry** and pick the type:
+
+| Type | Use it for |
+| --- | --- |
+| **Expense** | Tea, salary, rent, electricity. Choose or type an **Expense head**. |
+| **Other income** | Money received that is not Adagu or Gold Savings |
+| **Owner cash in** / **Owner take-out** | The owner adding or taking money |
+| **Transfer between accounts** | Cash deposited in the bank, cash withdrawn, or money moved between banks |
+
+A transfer is not money in or out; it only moves money between the shop's own accounts. Only these typed entries can be deleted from the Day Book (the bin icon). A counter payment is corrected where it was taken, for example **Undo last payment** in Dues.
+
+### Close the day
+
+1. Count the cash in each wallet.
+2. Click **Close day** and type the **Counted** amount for each wallet. The window shows **Tallies**, **₹… short** or **₹… excess**.
+3. Add a note if something is off, then click **Close day**.
+
+The short or excess is recorded, and the next day opens with the counted cash. A closed day is **locked**: nothing can be collected, backdated, undone or reversed on it. An administrator can click **Reopen**, give a reason, correct the entry, and close the day again. Who closed and reopened it, and why, is kept under **Close history**.
+
+**Print** gives an A4 Day Book sheet with signature lines; **Excel** downloads the day's entries.
+
+### Accounts: balances and bank checks
+
+**Accounts** shows each wallet and bank with today's balance. Click **Ledger** on a row to see its running balance.
+
+For a bank account you can check it against the statement in two ways:
+
+- Tick **Cleared** on each entry as you find it on the bank statement. **Cleared in bank** is the total of the ticked entries.
+- Type the **Statement balance** for a date and click **Check balance**. The table shows the book balance, the cleared balance and the difference.
+
+Administrators can add accounts, rename them, choose the default cash wallet (the star), and **Turn off** an account that is no longer used. Opening balances can only be changed before the first day is closed.
+
+### History
+
+**History** lists every day in a date range with money in, money out, the cash short or excess, and who closed it. A warning shows how many past days are still not closed. **Expenses by head** totals the expenses for the same range, and **Excel** downloads the whole range.
+
+---
+
+## 9. Gold Savings
 
 Open **Gold Savings**. Work across the nine tabs in this order the first time: set a scheme, enroll, collect each month, follow up if someone is late, then pay out at maturity.
 
@@ -330,7 +404,7 @@ The Gold Savings **Dashboard** (**Monthly Gold Savings**) shows collections, ove
 
 ---
 
-## 9. Dashboard
+## 10. Dashboard
 
 **Dashboard** is the home screen. The search box finds pledges and customers. The bell lists pledges that need attention, and Gold Savings alerts when that module is available.
 
@@ -348,7 +422,7 @@ The Gold Savings **Dashboard** (**Monthly Gold Savings**) shows collections, ove
 
 ---
 
-## 10. Reports
+## 11. Reports
 
 Sidebar **Reports** is for Adagu and customers. It opens on **Active Pledges**.
 
@@ -375,7 +449,7 @@ Use **From**, **To**, **As of**, or **Customer** when the report has those filte
 
 ---
 
-## 11. Settings
+## 12. Settings
 
 **Settings** has four tabs: **Adagu Settings**, **Printers**, **Backup**, and **Data**.
 
@@ -429,13 +503,13 @@ After that, encrypted files end in `.pdenc`. **Restore from File** on this compu
 
 ---
 
-## 12. Users (administrator)
+## 13. Users (administrator)
 
 **Users** is only on an administrator's sidebar.
 
 1. Under **Add New User**, enter **Username** and **Temporary Password**.
 2. Set **Role** to **Staff** or **Admin**.
-3. For a staff user, tick the areas they may open: **Dashboard**, **Adagu**, **Customers**, **Dues**, **Reports**, **Gold & Silver Rates**, **Settings**, and **Gold Savings**.
+3. For a staff user, tick the areas they may open: **Dashboard**, **Adagu**, **Customers**, **Dues**, **Reports**, **Day Book**, **Settings**, and **Gold Savings**. Give **Day Book** to the person who closes the counter each evening; staff without it can still choose accounts in the money windows.
 4. Click **Create user**.
 
 The new person signs in with the temporary password and is sent to **Change password** before they can work.
@@ -444,7 +518,7 @@ The list filters are **All**, **Admin**, **Staff**, **Active**, and **Inactive**
 
 ---
 
-## 13. What you can print
+## 14. What you can print
 
 Printing always opens a preview first. Use the system print dialog to print or save a PDF.
 
@@ -460,6 +534,7 @@ Printing always opens a preview first. Use the system print dialog to print or s
 | After **Cancel account & refund** | Cancellation refund voucher |
 | **Print call list** on **Overdue** | Overdue call list |
 | **Test Print** in **Settings → Adagu Settings** | Sample Adagu receipt, with no customer |
+| **Print** on **Day Book** | The day's balances, totals and entries |
 
 ---
 
@@ -472,3 +547,5 @@ Printing always opens a preview first. Use the system print dialog to print or s
 5. Customer paying off and taking the gold: **Dues → Redeem → Full redeem → Release receipt**.
 6. Scheme installment: **Gold Savings → Collections → Collect next installment → Record payment**.
 7. Scheme finished: **Gold Savings → Maturity → Pay out … → Pay out**, then print the **Payout voucher**.
+8. Expenses during the day: **Day Book → Add entry → Expense**.
+9. Evening: count the drawer, then **Day Book → Close day**.
