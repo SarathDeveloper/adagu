@@ -393,6 +393,15 @@ function activeAccount(db: Database.Database, id: number): MoneyAccountRow {
   return row
 }
 
+/**
+ * How money moves in or out of an account typed into the Daily Ledger by hand.
+ * Each side of a transfer takes its own account's mode, so a cash deposit
+ * leaves the drawer as cash and lands in the bank as a bank entry.
+ */
+function accountMode(account: { kind: string }): 'cash' | 'bank_transfer' {
+  return account.kind === 'cash' ? 'cash' : 'bank_transfer'
+}
+
 export function addManualEntry(db: Database.Database, input: ManualEntryInput): MoneyEntry[] {
   const start = requireSetup(db)
   if (input.entryDate < start) {
@@ -408,10 +417,9 @@ export function addManualEntry(db: Database.Database, input: ManualEntryInput): 
     const to = activeAccount(db, input.toAccountId ?? 0)
     const group = randomUUID()
     const description = `${from.name} → ${to.name}`
-    const mode = from.kind === 'cash' && to.kind === 'cash' ? 'cash' : 'bank_transfer'
     const outId = postToAccount(db, from, {
       date: input.entryDate,
-      mode,
+      mode: accountMode(from),
       direction: 'out',
       amount: input.amount,
       category: 'transfer_out',
@@ -423,7 +431,7 @@ export function addManualEntry(db: Database.Database, input: ManualEntryInput): 
     })
     const inId = postToAccount(db, to, {
       date: input.entryDate,
-      mode,
+      mode: accountMode(to),
       direction: 'in',
       amount: input.amount,
       category: 'transfer_in',
@@ -439,7 +447,7 @@ export function addManualEntry(db: Database.Database, input: ManualEntryInput): 
     const head = (input.head ?? '').trim()
     const id = postToAccount(db, from, {
       date: input.entryDate,
-      mode: from.kind === 'cash' ? 'cash' : 'bank_transfer',
+      mode: accountMode(from),
       direction: spec.direction,
       amount: input.amount,
       category: spec.category,
@@ -527,7 +535,6 @@ export function updateManualEntry(db: Database.Database, id: number, input: Manu
     const from = activeOrSameAccount(db, input.accountId, out.account_id)
     const to = activeOrSameAccount(db, input.toAccountId ?? into.account_id, into.account_id)
     if (from.id === to.id) throw new HttpError(400, 'A transfer needs two different accounts')
-    const mode = from.kind === 'cash' && to.kind === 'cash' ? 'cash' : 'bank_transfer'
     const description = `${from.name} → ${to.name}`
     for (const [side, account] of [
       [out, from],
@@ -537,7 +544,7 @@ export function updateManualEntry(db: Database.Database, id: number, input: Manu
         input.entryDate,
         account.id,
         amount,
-        mode,
+        accountMode(account),
         description,
         '',
         (input.reference ?? '').trim(),
@@ -555,7 +562,7 @@ export function updateManualEntry(db: Database.Database, id: number, input: Manu
       input.entryDate,
       account.id,
       amount,
-      account.kind === 'cash' ? 'cash' : 'bank_transfer',
+      accountMode(account),
       head || MONEY_CATEGORY_LABELS[row.category],
       head,
       (input.reference ?? '').trim(),

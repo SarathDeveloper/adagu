@@ -186,6 +186,10 @@ describe('Daily Ledger', () => {
       .send({ entryDate: TODAY, kind: 'transfer', accountId: counterCashId(), toAccountId: sbi.id, amount: 5000 })
     expect(transfer.status).toBe(201)
     expect(transfer.body).toHaveLength(2)
+    // A cash deposit leaves the drawer as cash and reaches the bank as a bank entry.
+    const sides = transfer.body as { accountId: number; mode: string }[]
+    expect(sides.find((side) => side.accountId === counterCashId())?.mode).toBe('cash')
+    expect(sides.find((side) => side.accountId === sbi.id)?.mode).toBe('bank_transfer')
 
     const book = await day()
     const line = (id: number) => book.accounts.find((account) => account.accountId === id)!
