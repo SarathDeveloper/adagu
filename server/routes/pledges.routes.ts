@@ -521,7 +521,7 @@ router.get(
       .prepare(
         `SELECT p.*, c.name AS customer_name, c.phone AS customer_phone,
                 (SELECT COUNT(*) FROM pledge_items WHERE pledge_id = p.id AND released_at IS NULL) AS item_count,
-                (SELECT COALESCE(SUM(net_weight), 0) FROM pledge_items WHERE pledge_id = p.id AND released_at IS NULL) AS total_net_weight
+                (SELECT COALESCE(ROUND(SUM(net_weight), 3), 0) FROM pledge_items WHERE pledge_id = p.id AND released_at IS NULL) AS total_net_weight
          ${fromSql}
          ORDER BY p.pledge_date ${sort}, p.id ${sort}
          LIMIT ? OFFSET ?`,

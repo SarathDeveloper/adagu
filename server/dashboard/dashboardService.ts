@@ -71,7 +71,7 @@ export function getMainDashboard(db: Database.Database, today: string): MainDash
   )
   const todayRow = db
     .prepare(
-      `SELECT COUNT(*) AS count, COALESCE(SUM(loan_amount), 0) AS value
+      `SELECT COUNT(*) AS count, COALESCE(ROUND(SUM(loan_amount), 2), 0) AS value
        FROM pledges
        WHERE status != 'draft' AND pledge_date = ?`,
     )
@@ -100,7 +100,7 @@ export function getMainDashboard(db: Database.Database, today: string): MainDash
       .prepare(
         `SELECT p.id AS pledge_id, p.receipt_no, p.customer_id, c.name AS customer_name,
                 p.loan_amount + COALESCE(
-                  (SELECT SUM(t.amount) FROM pledge_topups t WHERE t.pledge_id = p.id),
+                  (SELECT ROUND(SUM(t.amount), 2) FROM pledge_topups t WHERE t.pledge_id = p.id),
                   0
                 ) AS amount,
                 p.pledge_date AS start_date,

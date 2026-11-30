@@ -30,7 +30,7 @@ This edition is intentionally small: there is no cash/tax billing, no invoicing,
 - npm **10+**
 - **Desktop builds** need [Rust](https://www.rust-lang.org/tools/install) (`cargo` on your PATH) and the Tauri CLI (`npm install` provides `@tauri-apps/cli`). After installing Rust, open a **new** terminal so `cargo` is on PATH. `npm run tauri:dev` also prepends `%USERPROFILE%\.cargo\bin` automatically.
 - The Windows sidecar is a Node [single executable](https://nodejs.org/api/single-executable-applications.html) (SEA) plus the `better-sqlite3` N-API prebuild. `pkg` is not used.
-- **Windows shop PCs** need 64-bit Windows 10 (1809+) and the [WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/). The installer can download it if it is missing.
+- **Windows shop PCs** need 64-bit Windows 10 (1809+) and the [WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/). The installer carries the WebView2 offline installer and sets it up when it is missing, so a shop PC with no internet can still install PawnDesk.
 - **Windows PCs** may also need the [Visual C++ Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist) (x64) if Windows reports a missing `VCRUNTIME` DLL
 - **macOS installer builds** need Xcode command-line tools
 - The Windows installer is produced with the NSIS 3.11 toolchain. `npm run nsis:prepare` (included in `npm run desktop:prepare`) caches it in `%LOCALAPPDATA%\tauri\NSIS` before bundling. Tauri downloads the same tools on its own, but on a slow or filtered GitHub connection that download hits its global HTTP timeout and the bundle fails with ``failed to bundle project: `timeout: global` `` after the app binary has already been compiled.

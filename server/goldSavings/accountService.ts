@@ -579,7 +579,7 @@ export function cancelAccount(
       (
         db
           .prepare(
-            `SELECT COALESCE(SUM(amount), 0) AS paid FROM gold_saving_payments
+            `SELECT COALESCE(ROUND(SUM(amount), 2), 0) AS paid FROM gold_saving_payments
              WHERE account_id = ? AND status = 'posted'`,
           )
           .get(id) as { paid: number }

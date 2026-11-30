@@ -449,7 +449,7 @@ export const ACCOUNT_SELECT = `
       WHERE i.account_id = a.id AND i.status = 'paid'
     ) AS paid_installments,
     (
-      SELECT COALESCE(SUM(p.amount), 0) FROM gold_saving_payments p
+      SELECT COALESCE(ROUND(SUM(p.amount), 2), 0) FROM gold_saving_payments p
       WHERE p.account_id = a.id AND p.status = 'posted'
     ) AS total_paid,
     (
@@ -628,7 +628,7 @@ export function paymentReceiptTotals(db: Database.Database, paymentId: number): 
   }
   const earlier = db
     .prepare(
-      `SELECT COALESCE(SUM(amount), 0) AS paid, COALESCE(SUM(gold_weight), 0) AS gold
+      `SELECT COALESCE(ROUND(SUM(amount), 2), 0) AS paid, COALESCE(ROUND(SUM(gold_weight), 3), 0) AS gold
        FROM gold_saving_payments
        WHERE account_id = ? AND status = 'posted' AND (created_at < ? OR (created_at = ? AND id < ?))`,
     )

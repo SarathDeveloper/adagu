@@ -208,7 +208,7 @@ export function buildAdaguDues(
               (SELECT notice_date FROM pledge_auctions WHERE pledge_id = p.id) AS auction_notice_date,
               (SELECT auction_date FROM pledge_auctions WHERE pledge_id = p.id) AS auction_date,
               p.repayment_due_date,
-              (SELECT SUM(net_weight) FROM pledge_items
+              (SELECT ROUND(SUM(net_weight), 3) FROM pledge_items
                 WHERE pledge_id = p.id AND released_at IS NULL) AS gold_weight,
               (SELECT COUNT(*) FROM pledge_items
                 WHERE pledge_id = p.id AND released_at IS NULL) AS item_count

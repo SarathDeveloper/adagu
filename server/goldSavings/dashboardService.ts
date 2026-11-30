@@ -27,21 +27,21 @@ export function getDashboard(db: Database.Database): GoldSavingDashboard {
   const todayCollections = (
     db
       .prepare(
-        `SELECT COALESCE(SUM(amount), 0) AS total FROM gold_saving_payments WHERE status = 'posted' AND payment_date = ?`,
+        `SELECT COALESCE(ROUND(SUM(amount), 2), 0) AS total FROM gold_saving_payments WHERE status = 'posted' AND payment_date = ?`,
       )
       .get(today) as { total: number }
   ).total
   const monthCollections = (
     db
       .prepare(
-        `SELECT COALESCE(SUM(amount), 0) AS total FROM gold_saving_payments
+        `SELECT COALESCE(ROUND(SUM(amount), 2), 0) AS total FROM gold_saving_payments
          WHERE status = 'posted' AND payment_date >= ? AND payment_date <= ?`,
       )
       .get(monthStart, today) as { total: number }
   ).total
   const totals = db
     .prepare(
-      `SELECT COALESCE(SUM(amount), 0) AS amount, COALESCE(SUM(gold_weight), 0) AS gold
+      `SELECT COALESCE(ROUND(SUM(amount), 2), 0) AS amount, COALESCE(ROUND(SUM(gold_weight), 3), 0) AS gold
        FROM gold_saving_payments WHERE status = 'posted'`,
     )
     .get() as { amount: number; gold: number }
@@ -65,7 +65,7 @@ export function getDashboard(db: Database.Database): GoldSavingDashboard {
   const monthTarget = (
     db
       .prepare(
-        `SELECT COALESCE(SUM(i.amount), 0) AS total
+        `SELECT COALESCE(ROUND(SUM(i.amount), 2), 0) AS total
          FROM gold_saving_installments i
          JOIN gold_saving_accounts a ON a.id = i.account_id
          WHERE a.status IN ('active', 'matured')
@@ -79,7 +79,7 @@ export function getDashboard(db: Database.Database): GoldSavingDashboard {
 
   const monthRows = db
     .prepare(
-      `SELECT substr(payment_date, 1, 7) AS month_key, COALESCE(SUM(amount), 0) AS amount
+      `SELECT substr(payment_date, 1, 7) AS month_key, COALESCE(ROUND(SUM(amount), 2), 0) AS amount
        FROM gold_saving_payments
        WHERE status = 'posted' AND payment_date >= date(?, '-11 months', 'start of month')
        GROUP BY month_key

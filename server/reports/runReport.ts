@@ -174,7 +174,7 @@ const runners: Record<ReportId, (db: ReturnType<typeof getDatabase>, scope: Scop
     const rows = rowsOf(
       db,
       `SELECT c.name AS customer, c.phone AS phone,
-              SUM(CASE WHEN d.kind = 'due' THEN d.amount ELSE -d.amount END) AS balance
+              ROUND(SUM(CASE WHEN d.kind = 'due' THEN d.amount ELSE -d.amount END), 2) AS balance
        FROM customer_dues d
        JOIN customers c ON c.id = d.customer_id
        WHERE 1 = 1${customer}
@@ -256,8 +256,8 @@ const runners: Record<ReportId, (db: ReturnType<typeof getDatabase>, scope: Scop
       db,
       `SELECT c.name AS customer, COUNT(*) AS pledges,
               SUM(CASE WHEN p.status = 'active' THEN 1 ELSE 0 END) AS active,
-              SUM(CASE WHEN p.status != 'renewed' THEN p.loan_amount ELSE 0 END) AS loan,
-              SUM(p.amount_collected) AS collected
+              ROUND(SUM(CASE WHEN p.status != 'renewed' THEN p.loan_amount ELSE 0 END), 2) AS loan,
+              ROUND(SUM(p.amount_collected), 2) AS collected
        FROM pledges p
        JOIN customers c ON c.id = p.customer_id
        WHERE p.status != 'draft'${customer}
@@ -298,7 +298,7 @@ const runners: Record<ReportId, (db: ReturnType<typeof getDatabase>, scope: Scop
     const customer = pledgeCustomer(scope, params)
     const rows = rowsOf(
       db,
-      `SELECT pp.payment_date AS date, COUNT(*) AS payments, SUM(pp.interest_part) AS interest
+      `SELECT pp.payment_date AS date, COUNT(*) AS payments, ROUND(SUM(pp.interest_part), 2) AS interest
        FROM pledge_payments pp
        JOIN pledges p ON p.id = pp.pledge_id
        WHERE pp.interest_part > 0
@@ -326,8 +326,8 @@ const runners: Record<ReportId, (db: ReturnType<typeof getDatabase>, scope: Scop
     const rows = rowsOf(
       db,
       `SELECT ${PLEDGE_MODE_LABEL} AS mode, COUNT(*) AS payments,
-              SUM(pp.amount) AS amount, SUM(pp.interest_part) AS interest,
-              SUM(pp.principal_part) AS principal
+              ROUND(SUM(pp.amount), 2) AS amount, ROUND(SUM(pp.interest_part), 2) AS interest,
+              ROUND(SUM(pp.principal_part), 2) AS principal
        FROM pledge_payments pp
        JOIN pledges p ON p.id = pp.pledge_id
        WHERE pp.payment_date >= ? AND pp.payment_date <= ?${customer}

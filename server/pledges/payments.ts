@@ -111,7 +111,7 @@ function syncPledgeCollected(db: Database.Database, pledgeId: number): number {
   // bookkeeping, not money collected, so it stays out of the running total.
   const row = db
     .prepare(
-      `SELECT COALESCE(SUM(amount), 0) AS n FROM pledge_payments
+      `SELECT COALESCE(ROUND(SUM(amount), 2), 0) AS n FROM pledge_payments
        WHERE pledge_id = ? AND mode != 'transfer'`,
     )
     .get(pledgeId) as { n: number }
@@ -295,7 +295,7 @@ export function deleteLatestPledgePayment(
   // subtracted, so that is what goes back for them.
   const released = db
     .prepare(
-      `SELECT COALESCE(SUM(COALESCE(released_assessed_value, item_value)), 0) AS value
+      `SELECT COALESCE(ROUND(SUM(COALESCE(released_assessed_value, item_value)), 2), 0) AS value
        FROM pledge_items WHERE released_payment_id = ?`,
     )
     .get(row.id) as { value: number }

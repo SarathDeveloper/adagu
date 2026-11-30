@@ -42,12 +42,12 @@ export function syncDueEntryForPledge(db: Database.Database, pledgeId: number): 
   // Safety net: keep the money ledger equal to the detailed payment ledger.
   const paidRow = db
     .prepare(
-      `SELECT COALESCE(SUM(amount), 0) AS paid
+      `SELECT COALESCE(ROUND(SUM(amount), 2), 0) AS paid
        FROM customer_dues WHERE pledge_id = ? AND kind = 'payment'`,
     )
     .get(pledgeId) as { paid: number }
   const collectedRow = db
-    .prepare('SELECT COALESCE(SUM(amount), 0) AS n FROM pledge_payments WHERE pledge_id = ?')
+    .prepare('SELECT COALESCE(ROUND(SUM(amount), 2), 0) AS n FROM pledge_payments WHERE pledge_id = ?')
     .get(pledgeId) as { n: number }
 
   const gap = roundMoney(Math.max(0, collectedRow.n - paidRow.paid))

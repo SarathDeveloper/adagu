@@ -52,7 +52,7 @@ export function runGoldSavingReport(
     const rows = db
       .prepare(
         `SELECT substr(p.payment_date, 1, 7) AS month, COUNT(*) AS payments,
-                COALESCE(SUM(p.amount), 0) AS amount, COALESCE(SUM(p.gold_weight), 0) AS gold
+                COALESCE(ROUND(SUM(p.amount), 2), 0) AS amount, COALESCE(ROUND(SUM(p.gold_weight), 3), 0) AS gold
          FROM gold_saving_payments p
          JOIN gold_saving_accounts a ON a.id = p.account_id
          WHERE p.status = 'posted'
@@ -109,8 +109,8 @@ export function runGoldSavingReport(
     const rows = db
       .prepare(
         `SELECT s.name AS scheme, COUNT(DISTINCT a.id) AS accounts,
-                COALESCE(SUM(CASE WHEN p.status = 'posted' THEN p.amount END), 0) AS collected,
-                COALESCE(SUM(CASE WHEN p.status = 'posted' THEN p.gold_weight END), 0) AS gold
+                COALESCE(ROUND(SUM(CASE WHEN p.status = 'posted' THEN p.amount END), 2), 0) AS collected,
+                COALESCE(ROUND(SUM(CASE WHEN p.status = 'posted' THEN p.gold_weight END), 3), 0) AS gold
          FROM gold_saving_schemes s
          LEFT JOIN gold_saving_accounts a ON a.scheme_id = s.id
          LEFT JOIN gold_saving_payments p ON p.account_id = a.id
@@ -127,7 +127,7 @@ export function runGoldSavingReport(
         .prepare(
           `SELECT a.account_no AS account, c.name AS customer, s.name AS scheme,
                   a.enrollment_date AS enrolled, a.maturity_date AS maturity,
-                  COALESCE((SELECT SUM(p.amount) FROM gold_saving_payments p
+                  COALESCE((SELECT ROUND(SUM(p.amount), 2) FROM gold_saving_payments p
                             WHERE p.account_id = a.id AND p.status = 'posted'), 0) AS paid,
                   COALESCE(rf.gold_forfeited, 0) AS gold,
                   COALESCE(rf.voucher_no, '') AS voucher,
@@ -271,7 +271,7 @@ export function runGoldSavingReport(
     const rows = db
       .prepare(
         `SELECT a.account_no AS account, c.name AS customer, s.name AS scheme, a.purity AS purity,
-                COALESCE((SELECT SUM(p.amount) FROM gold_saving_payments p WHERE p.account_id = a.id AND p.status = 'posted'), 0) AS paid,
+                COALESCE((SELECT ROUND(SUM(p.amount), 2) FROM gold_saving_payments p WHERE p.account_id = a.id AND p.status = 'posted'), 0) AS paid,
                 COALESCE((SELECT l.cumulative_gold FROM gold_saving_ledger l WHERE l.account_id = a.id ORDER BY l.id DESC LIMIT 1), 0) AS gold
          FROM gold_saving_accounts a
          JOIN customers c ON c.id = a.customer_id

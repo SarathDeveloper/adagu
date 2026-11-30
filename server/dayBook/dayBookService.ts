@@ -640,7 +640,7 @@ function balancesBefore(db: Database.Database, start: string, date: string): Map
     .prepare(
       `SELECT a.id,
               a.opening_balance + COALESCE((
-                SELECT SUM(CASE WHEN e.direction = 'in' THEN e.amount ELSE -e.amount END)
+                SELECT ROUND(SUM(CASE WHEN e.direction = 'in' THEN e.amount ELSE -e.amount END), 2)
                 FROM money_entries e
                 WHERE e.account_id = a.id AND e.entry_date >= ? AND e.entry_date < ?
               ), 0) AS balance
@@ -663,7 +663,7 @@ export function accountBalances(db: Database.Database, asOf = localTodayIso()): 
     .prepare(
       `SELECT a.id,
               a.opening_balance + COALESCE((
-                SELECT SUM(CASE WHEN e.direction = 'in' THEN e.amount ELSE -e.amount END)
+                SELECT ROUND(SUM(CASE WHEN e.direction = 'in' THEN e.amount ELSE -e.amount END), 2)
                 FROM money_entries e
                 WHERE e.account_id = a.id AND e.entry_date >= ? AND e.cleared_date IS NOT NULL
                   AND e.cleared_date <= ?
@@ -944,8 +944,8 @@ export function dayBookHistory(db: Database.Database, from: string, to: string):
   const moneyRows = db
     .prepare(
       `SELECT entry_date AS date,
-              SUM(CASE WHEN direction = 'in' THEN amount ELSE 0 END) AS money_in,
-              SUM(CASE WHEN direction = 'out' THEN amount ELSE 0 END) AS money_out
+              ROUND(SUM(CASE WHEN direction = 'in' THEN amount ELSE 0 END), 2) AS money_in,
+              ROUND(SUM(CASE WHEN direction = 'out' THEN amount ELSE 0 END), 2) AS money_out
        FROM money_entries
        WHERE entry_date BETWEEN ? AND ?
          AND category NOT IN ('transfer_in', 'transfer_out', 'cash_adjustment')
@@ -957,7 +957,7 @@ export function dayBookHistory(db: Database.Database, from: string, to: string):
     .all(from, to) as DayRow[]
   const diffRows = db
     .prepare(
-      `SELECT business_date, SUM(difference) AS diff FROM day_book_counts
+      `SELECT business_date, ROUND(SUM(difference), 2) AS diff FROM day_book_counts
        WHERE business_date BETWEEN ? AND ? GROUP BY business_date`,
     )
     .all(from, to) as { business_date: string; diff: number }[]
@@ -998,7 +998,7 @@ export function expenseSummary(db: Database.Database, from: string, to: string):
   const rows = db
     .prepare(
       `SELECT CASE WHEN head = '' THEN 'Other' ELSE head END AS head,
-              SUM(amount) AS amount, COUNT(*) AS count
+              ROUND(SUM(amount), 2) AS amount, COUNT(*) AS count
        FROM money_entries
        WHERE category = 'expense' AND entry_date BETWEEN ? AND ?
        GROUP BY head COLLATE NOCASE ORDER BY amount DESC`,
@@ -1034,11 +1034,11 @@ function statementsFor(db: Database.Database, accountId: number, start: string):
   if (rows.length === 0) return []
   const account = requireAccount(db, accountId)
   const bookStmt = db.prepare(
-    `SELECT COALESCE(SUM(CASE WHEN direction = 'in' THEN amount ELSE -amount END), 0) AS n
+    `SELECT COALESCE(ROUND(SUM(CASE WHEN direction = 'in' THEN amount ELSE -amount END), 2), 0) AS n
      FROM money_entries WHERE account_id = ? AND entry_date >= ? AND entry_date <= ?`,
   )
   const clearedStmt = db.prepare(
-    `SELECT COALESCE(SUM(CASE WHEN direction = 'in' THEN amount ELSE -amount END), 0) AS n
+    `SELECT COALESCE(ROUND(SUM(CASE WHEN direction = 'in' THEN amount ELSE -amount END), 2), 0) AS n
      FROM money_entries WHERE account_id = ? AND entry_date >= ?
        AND cleared_date IS NOT NULL AND cleared_date <= ?`,
   )
@@ -1115,8 +1115,8 @@ export function accountLedger(
   const uncleared = db
     .prepare(
       `SELECT
-         COALESCE(SUM(CASE WHEN direction = 'in' THEN amount ELSE 0 END), 0) AS money_in,
-         COALESCE(SUM(CASE WHEN direction = 'out' THEN amount ELSE 0 END), 0) AS money_out
+         COALESCE(ROUND(SUM(CASE WHEN direction = 'in' THEN amount ELSE 0 END), 2), 0) AS money_in,
+         COALESCE(ROUND(SUM(CASE WHEN direction = 'out' THEN amount ELSE 0 END), 2), 0) AS money_out
        FROM money_entries
        WHERE account_id = ? AND entry_date >= ? AND entry_date <= ?
          AND (cleared_date IS NULL OR cleared_date > ?)`,
