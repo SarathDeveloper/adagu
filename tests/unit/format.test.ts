@@ -16,3 +16,13 @@ describe('formatDisplayClock', () => {
     expect(formatDisplayClock('12:00')).toBe('12:00 PM')
   })
 })
+
+describe('formatCurrency signs', () => {
+  it('puts the minus sign before the rupee symbol', async () => {
+    const { formatCurrency } = await import('../../src/lib/format')
+    expect(formatCurrency(-100000)).toBe('-₹1,00,000')
+    expect(formatCurrency(-0.5)).toBe('-₹0.50')
+    expect(formatCurrency(0)).toBe('₹0')
+    expect(formatCurrency(16406.5)).toBe('₹16,406.50')
+  })
+})

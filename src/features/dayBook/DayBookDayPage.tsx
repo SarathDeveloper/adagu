@@ -109,6 +109,10 @@ export function DayBookDayPage() {
   }
 
   const closed = day?.status === 'closed'
+  // More cash went out than the book shows coming in: the cash came from
+  // somewhere (the locker, the owner) that has not been recorded yet.
+  const negativeWallets = (day?.accounts ?? []).filter((line) => line.kind === 'cash' && line.closing < -0.005)
+  const hasCounterEntries = !closed && (day?.entries ?? []).some((entry) => entry.sourceType !== 'manual' && entry.category !== 'cash_adjustment')
   const cashDifference =
     day && closed
       ? day.accounts.reduce((sum, line) => sum + (line.difference ?? 0), 0)
@@ -201,6 +205,13 @@ export function DayBookDayPage() {
 
       {day ? (
         <>
+          {negativeWallets.length > 0 ? (
+            <p className="money-account-problem day-book-negative" role="alert">
+              {negativeWallets.map((line) => `${line.name} is below zero (${formatCurrency(line.closing)})`).join('; ')}.
+              {' '}More cash was paid out than the book shows coming in. Record where it came from, for example a
+              transfer from the locker or owner cash in, before closing the day.
+            </p>
+          ) : null}
           <div className="stat-card-grid">
             <StatCard label="Cash at start" value={formatCurrency(day.totals.cashOpening)} />
             <StatCard label="Money in" value={formatCurrency(day.totals.moneyIn)} tone="success" />
@@ -308,6 +319,12 @@ export function DayBookDayPage() {
               </div>
             }
           >
+            {hasCounterEntries ? (
+              <p className="muted day-book-counter-note">
+                Loan and Gold Savings payments come from the counter windows. To change one (for example a UPI payment
+                put in the wrong bank), undo it where it was taken, such as Dues → Undo last payment, and take it again.
+              </p>
+            ) : null}
             {entries.length === 0 ? (
               <p className="muted day-book-empty">No money moved {accountFilter === 'all' ? '' : 'in this account '}on this day.</p>
             ) : (

@@ -536,29 +536,31 @@ describe('Daily Ledger', () => {
     expect(postings('due_collection')).toHaveLength(0)
   })
 
-  it('refuses new money dated before the start date once set up', async () => {
-    const pledgeId = await createPledge(await createCustomer(), { pledgeDate: YESTERDAY })
-    await getTestAgent().post(`/api/pledges/${pledgeId}/sanction`).send({})
-    await getTestAgent()
-      .post(`/api/pledges/${pledgeId}/collect`)
-      .send({ collectedDate: YESTERDAY, amount: 50, mode: 'cash' })
+  it('takes old tickets typed in after go-live but keeps their money out of the book', async () => {
     await setUp(TODAY, 0)
-
-    // It would land outside every balance and the evening count would not tally.
-    const early = await getTestAgent()
+    // A paper ticket from last month, entered now with its original date.
+    const pledgeId = await createPledge(await createCustomer('Paper Ticket'), { pledgeDate: '2026-09-05' })
+    const sanction = await getTestAgent().post(`/api/pledges/${pledgeId}/sanction`).send({})
+    expect(sanction.status).toBe(200)
+    const oldInterest = await getTestAgent()
       .post(`/api/pledges/${pledgeId}/collect`)
-      .send({ collectedDate: YESTERDAY, amount: 10, mode: 'cash' })
-    expect(early.status).toBe(409)
-    expect(early.body.error).toMatch(/Daily Ledger starts on/)
+      .send({ collectedDate: '2026-09-20', amount: 200, mode: 'cash' })
+    expect(oldInterest.status).toBe(200)
+    expect(postings()).toEqual([])
+    expect((await day()).accounts[0].closing).toBe(0)
 
-    // Correcting history that sits before the book is still allowed.
-    const undo = await getTestAgent().delete(`/api/pledges/${pledgeId}/payments/latest`)
-    expect(undo.status).toBe(200)
-
+    // Money taken today on that ticket is in the book as usual.
     const today = await getTestAgent()
       .post(`/api/pledges/${pledgeId}/collect`)
-      .send({ collectedDate: TODAY, amount: 10, mode: 'cash' })
+      .send({ collectedDate: TODAY, amount: 200, mode: 'cash' })
     expect(today.status).toBe(200)
+    expect(postings('adagu_collection')).toEqual([expect.objectContaining({ entry_date: TODAY, amount: 200 })])
+
+    // A typed Daily Ledger entry still cannot go before the start.
+    const early = await getTestAgent()
+      .post('/api/day-book/entries')
+      .send({ entryDate: YESTERDAY, kind: 'expense', accountId: counterCashId(), amount: 10, head: 'Other' })
+    expect(early.status).toBe(400)
   })
 
   it('refuses a start date before the install date and only deletes manual entries', async () => {

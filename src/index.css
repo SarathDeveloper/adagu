@@ -11512,3 +11512,12 @@ select.input[aria-invalid='true'] {
 .modal-actions .arrange-menu-reset {
   margin-right: auto;
 }
+
+.day-book-counter-note {
+  margin: 0;
+  padding: 0.6rem 1rem 0;
+  font-size: 0.8125rem;
+}
+.day-book-page > .day-book-negative {
+  margin: 0 0 1rem;
+}

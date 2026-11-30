@@ -290,11 +290,13 @@ A Gold Savings collection that covers several installments shows as one line (fo
 
 ### Close the day
 
+If a cash wallet shows **below zero**, more cash was paid out than the book shows coming in. The page and the close window say so. Record where the cash came from first, usually **Transfer between accounts** from the locker or **Owner cash in**.
+
 1. Count the cash in each wallet.
 2. Click **Close day** and type the **Counted** amount for each wallet. The window shows **Tallies**, **₹… short** or **₹… excess**.
 3. Add a note if something is off, then click **Close day**.
 
-The short or excess is recorded, and the next day opens with the counted cash. Money cannot be dated before the Daily Ledger's start date either: use today's date for anything taken or paid now. A closed day is **locked**: nothing can be collected, backdated, undone or reversed on it. An administrator can click **Reopen**, give a reason, correct the entry, and close the day again. Who closed and reopened it, and why, is kept under **Close history**.
+The short or excess is recorded, and the next day opens with the counted cash. Loans and payments dated before the Daily Ledger's start date (for example an old paper ticket typed in after go-live) are saved on the loan as usual but stay out of the Daily Ledger, because that money moved before your opening balances were counted. A closed day is **locked**: nothing can be collected, backdated, undone or reversed on it. An administrator can click **Reopen**, give a reason, correct the entry, and close the day again. Who closed and reopened it, and why, is kept under **Close history**.
 
 **Print** gives an A4 Daily Ledger sheet with signature lines; **Excel** downloads the day's entries.
 

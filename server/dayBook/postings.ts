@@ -56,9 +56,8 @@ export function assertDayOpen(db: Database.Database, date: string): void {
 }
 
 /**
- * Throws when new money would land outside the book: on a closed day, or (once
- * the Daily Ledger is set up) before its start date, where it would silently drop
- * out of every balance and the evening count would not tally.
+ * For entries typed on the Daily Ledger itself: refuses a closed day, and a
+ * date before the start, where the entry would sit outside every balance.
  */
 export function assertDayWritable(db: Database.Database, date: string): void {
   const start = dayBookStartDate(db)
@@ -205,9 +204,14 @@ function insertEntry(db: Database.Database, account: MoneyAccountRow, input: Pos
 export function postMoney(db: Database.Database, input: PostMoneyInput): number | null {
   const amount = roundMoney(input.amount)
   if (amount <= EPSILON) return null
+  // Money dated before the book began (an old paper ticket typed in after
+  // go-live, its old interest) is recorded on the loan but is not part of
+  // the Daily Ledger. Its cash moved before the opening balances were taken.
+  const start = dayBookStartDate(db)
+  if (start && input.date < start) return null
   const account = resolveMoneyAccount(db, input.mode, input.accountId)
   if (!account) return null
-  assertDayWritable(db, input.date)
+  assertDayOpen(db, input.date)
   return insertEntry(db, account, input, amount)
 }
 

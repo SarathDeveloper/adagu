@@ -80,6 +80,17 @@ export function CloseDayModal({
           {error}
         </p>
       ) : null}
+      {wallets.some((wallet) => wallet.closing < -0.005) ? (
+        <p className="money-account-problem" role="alert">
+          The book shows less than zero in{' '}
+          {wallets
+            .filter((wallet) => wallet.closing < -0.005)
+            .map((wallet) => wallet.name)
+            .join(', ')}
+          . Some cash came from somewhere that is not recorded (the locker, the owner). Add that entry first, or the
+          close will show it as excess.
+        </p>
+      ) : null}
       <p className="muted">
         Count the cash in each wallet. Any short or excess is recorded, and tomorrow opens with the counted amount.
         Nobody can add or change money on this day after it is closed.
