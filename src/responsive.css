@@ -482,8 +482,13 @@
     max-width: none;
   }
 
-  .main-dash-kpis {
+  .main-dash-kpis,
+  .money-strip-tiles {
     grid-template-columns: 1fr;
+  }
+
+  .money-strip-link {
+    margin-left: 0;
   }
 
   .dashboard-quick-actions {

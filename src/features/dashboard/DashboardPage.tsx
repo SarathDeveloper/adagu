@@ -9,12 +9,14 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { GoldSavingDashboard, MainDashboard } from '@shared/types'
+import type { DayBookDay } from '@shared/dayBook'
 import { formatCurrency, formatDisplayDate } from '../../lib/format'
 import { api } from '../../lib/api'
 import { useAuth } from '../auth/authContext'
 import { GOLD_SAVINGS_VISIBLE } from '../goldSavings/visibility'
 import { CustomerFormModal } from '../customers/CustomerFormModal'
 import { DashboardAlertsMenu } from './DashboardAlertsMenu'
+import { DashboardMoneyStrip } from './DashboardMoneyStrip'
 import { DashboardSearch } from './DashboardSearch'
 import { buildDashboardAlerts } from './dashboardStats'
 
@@ -56,8 +58,10 @@ export function DashboardPage() {
   const displayName = user?.username || 'Shop Owner'
   const avatarLetter = displayName.charAt(0).toUpperCase()
   const canGoldSavings = GOLD_SAVINGS_VISIBLE && can('gold_savings')
+  const canLedger = can('daybook')
   const [dashboard, setDashboard] = useState<MainDashboard | null>(null)
   const [goldSavings, setGoldSavings] = useState<GoldSavingDashboard | null>(null)
+  const [ledgerDay, setLedgerDay] = useState<DayBookDay | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [customerOpen, setCustomerOpen] = useState(false)
@@ -68,13 +72,16 @@ export function DashboardPage() {
     void (async () => {
       try {
         if (active) setError(null)
-        const [main, gsDashboard] = await Promise.all([
+        // The money strip is extra: if the ledger cannot be read, the rest still shows.
+        const [main, gsDashboard, day] = await Promise.all([
           api.getDashboard(),
           canGoldSavings ? api.getGsDashboard().catch(() => null) : Promise.resolve(null),
+          canLedger ? api.getDayBookDay().catch(() => null) : Promise.resolve(null),
         ])
         if (active) {
           setDashboard(main)
           setGoldSavings(gsDashboard)
+          setLedgerDay(day)
         }
       } catch (err) {
         if (active) {
@@ -87,7 +94,7 @@ export function DashboardPage() {
     return () => {
       active = false
     }
-  }, [refreshKey, canGoldSavings])
+  }, [refreshKey, canGoldSavings, canLedger])
 
   const alerts = buildDashboardAlerts(dashboard, canGoldSavings ? goldSavings : null)
   const weekHint = (count: number) => `+${count} from last week`
@@ -162,6 +169,8 @@ export function DashboardPage() {
               tone="danger"
             />
           </div>
+
+          {canLedger && <DashboardMoneyStrip day={ledgerDay} />}
 
           <section className="card main-dash-attention" aria-label="Attention Required (Due Soon & Overdue)">
             <h2 className="main-dash-attention-title">
