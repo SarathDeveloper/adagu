@@ -214,10 +214,10 @@ Every money movement is posted to a named **money account**: a cash wallet (`Cou
 | Extra loan / renewal that grows the loan | out: the top-up / new loan − carried principal |
 | Interest, part, redeem, renewal interest, release, shortfall | in: every pledge payment whose mode is not `transfer` or `auction` |
 | Auction to an outside buyer | in: the full sale amount; surplus paid back is an out |
-| Gold Savings collection, refund, payout | in / out with `moneyAccountId` |
-| Gold Savings reversal | out on the reversal date, to the original account |
+| Gold Savings collection, refund, payout | in / out with `moneyAccountId`; a multi-installment collection posts one `gs_batch` line for its total |
+| Gold Savings reversal | out on the reversal date, to the original account (the batch line's account for an installment from a batch), for that installment only |
 | Manual dues payment | in |
-| Manual entries | expense, other income, owner in/out, transfer (two linked rows) |
+| Manual entries | expense, other income, owner in/out, transfer (two linked rows); can be corrected in place (`edited_by_name`/`edited_at`, migration 073) or deleted while the day is open |
 
 - **Account choice:** an explicit `accountId` must suit the mode (cash ↔ cash wallet; UPI/card/bank ↔ bank). Without one, cash goes to the default wallet and a bank mode uses the only bank account. Before setup an ambiguous payment is not posted; after setup the counter must choose.
 - **Setup** (admin): start date (no earlier than `day_book_installed_on`) and opening balances. Balances are opening balance + postings dated on or after the start date.

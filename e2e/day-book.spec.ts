@@ -60,13 +60,23 @@ test('sets up the Day Book, routes a UPI collection to a bank and closes the day
   await expect(balances.getByRole('row', { name: /HDFC Savings/ })).toContainText('210')
   await expect(balances.getByRole('row', { name: /Counter Cash/ })).toContainText('39,880')
   await expect(window.locator('.day-book-entries-table')).toContainText('Tea & snacks')
+
+  // Correct the tea to ₹100: the drawer gets ₹20 back and the row says who changed it.
+  const teaRow = window.locator('.day-book-entries-table tbody tr').filter({ hasText: 'Tea & snacks' })
+  await teaRow.getByRole('button', { name: 'Edit entry' }).click()
+  const edit = window.getByRole('dialog', { name: 'Edit Day Book entry' })
+  await edit.getByLabel('Amount').fill('100')
+  await edit.getByRole('button', { name: 'Save entry' }).click()
+  await expect(edit).toBeHidden()
+  await expect(teaRow).toContainText('Edited by admin')
+  await expect(balances.getByRole('row', { name: /Counter Cash/ })).toContainText('39,900')
   if (SHOTS) await window.screenshot({ path: `${SHOTS}/3-day.png`, fullPage: true })
 
-  // Close with the drawer 80 short.
+  // Close with the drawer 100 short.
   await window.getByRole('button', { name: 'Close day' }).click()
   const close = window.getByRole('dialog', { name: /^Close / })
   await close.getByLabel('Counted cash in Counter Cash').fill('39800')
-  await expect(close).toContainText('₹80 short')
+  await expect(close).toContainText('₹100 short')
   if (SHOTS) await window.screenshot({ path: `${SHOTS}/4-close.png` })
   await close.getByRole('button', { name: 'Close day' }).click()
   await expect(close).toBeHidden()
@@ -97,7 +107,7 @@ test('sets up the Day Book, routes a UPI collection to a bank and closes the day
   await window.keyboard.press('Escape')
 
   await window.locator('.billing-chrome').getByRole('tab', { name: 'History' }).click()
-  await expect(window.locator('.day-book-history-table')).toContainText('₹80 short')
+  await expect(window.locator('.day-book-history-table')).toContainText('₹100 short')
   await expect(window.locator('.day-book-category--out')).toContainText('Tea & snacks')
   if (SHOTS) await window.screenshot({ path: `${SHOTS}/7-history.png`, fullPage: true })
 })

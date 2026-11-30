@@ -225,6 +225,8 @@ The old receipt becomes **Renewed** and is closed on the renewal date. The new r
 
 The list filter **Auctioned** shows these loans. **Forfeited** on the Adagu receipt list is the closed status after the gold is no longer with the customer.
 
+When the sale brings in more than the loan owed, **View** the loan: the drawer shows **Surplus of ₹… is owed to the customer**. Click **Pay surplus**, choose how and from which account it is paid, and click **Pay ₹…**. The drawer then shows when it was paid back.
+
 Interest stops on the auction date, so a shortfall does not grow. If you left the shortfall open (you did not write it off), a **Collect shortfall** button appears on the forfeited loan in Dues. Record what the customer pays; the loan stays **Forfeited** and the balance clears.
 
 ### Undo the last payment (administrator)
@@ -278,7 +280,11 @@ Click **Add entry** and pick the type:
 | **Owner cash in** / **Owner take-out** | The owner adding or taking money |
 | **Transfer between accounts** | Cash deposited in the bank, cash withdrawn, or money moved between banks |
 
-A transfer is not money in or out; it only moves money between the shop's own accounts. Only these typed entries can be deleted from the Day Book (the bin icon). A counter payment is corrected where it was taken, for example **Undo last payment** in Dues.
+A transfer is not money in or out; it only moves money between the shop's own accounts.
+
+To correct a typed entry, click the pencil on its row: change the date, account, amount, head, reference or note (the type stays the same; delete and add again to change it). The row then shows **Edited by …** with the time. The bin icon deletes it. Both only work while the day is open. A counter payment is corrected where it was taken, for example **Undo last payment** in Dues.
+
+A Gold Savings collection that covers several installments shows as one line (for example *Installments 3–5*), the same as its single receipt.
 
 ### Close the day
 

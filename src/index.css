@@ -11415,6 +11415,10 @@ select.input[aria-invalid='true'] {
 .day-book-row-actions {
   white-space: nowrap;
 }
+.day-book-edited {
+  font-size: 0.75rem;
+  font-style: italic;
+}
 .day-book-clickable {
   cursor: pointer;
 }
@@ -11447,4 +11451,18 @@ select.input[aria-invalid='true'] {
     max-width: none;
     flex: 1;
   }
+}
+
+/* ---------- Auction outcome in the Adagu dues drawer ---------- */
+.auction-surplus-panel {
+  margin-top: 0.75rem;
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+.auction-surplus-panel p {
+  margin: 0;
+}
+.auction-surplus-owed {
+  color: var(--warning);
 }

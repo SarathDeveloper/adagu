@@ -128,8 +128,27 @@ export interface MoneyEntry {
   clearedDate: string | null
   createdByName: string
   createdAt: string
-  /** Only manual entries on an open day can be deleted from the Day Book. */
+  /** Set when a typed entry was corrected after it was saved. */
+  editedByName: string
+  editedAt: string | null
+  /** Only manual entries on an open day can be changed or deleted from the Day Book. */
   deletable: boolean
+}
+
+/** The manual entry type a typed posting was saved as. */
+export function manualKindOf(category: MoneyCategory): ManualMoneyKind | null {
+  switch (category) {
+    case 'expense':
+    case 'other_income':
+    case 'owner_in':
+    case 'owner_out':
+      return category
+    case 'transfer_in':
+    case 'transfer_out':
+      return 'transfer'
+    default:
+      return null
+  }
 }
 
 export interface DayBookAccountLine {

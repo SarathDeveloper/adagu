@@ -5,6 +5,7 @@ import {
   dayBookReopenSchema,
   dayBookSetupSchema,
   manualMoneyEntrySchema,
+  manualMoneyEntryUpdateSchema,
   moneyAccountInputSchema,
   moneyAccountUpdateSchema,
   moneyEntryClearSchema,
@@ -33,6 +34,7 @@ import {
   reopenDay,
   setEntryCleared,
   setupDayBook,
+  updateManualEntry,
   updateMoneyAccount,
 } from '../dayBook/dayBookService'
 import { asyncHandler, HttpError, parseBody, parseIdParam, queryString } from '../lib/http'
@@ -164,6 +166,16 @@ router.post(
   }),
 )
 
+router.put(
+  '/entries/:id',
+  asyncHandler((req, res) => {
+    const id = parseIdParam(req.params.id)
+    const input = parseBody(manualMoneyEntryUpdateSchema, req.body)
+    const db = getDatabase()
+    res.json(db.transaction(() => updateManualEntry(db, id, input))())
+  }),
+)
+
 router.delete(
   '/entries/:id',
   asyncHandler((req, res) => {
@@ -265,6 +277,7 @@ router.get(
           'Cleared',
           'Note',
           'By',
+          'Edited by',
         ],
         rows: entries.map((entry) => [
           entry.entryDate,
@@ -279,6 +292,7 @@ router.get(
           entry.clearedDate ?? '',
           entry.note,
           entry.createdByName,
+          entry.editedAt ? `${entry.editedByName} ${entry.editedAt}` : '',
         ]),
       },
       {

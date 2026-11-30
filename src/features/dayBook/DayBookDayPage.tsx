@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ChevronLeft, ChevronRight, FileSpreadsheet, Lock, Plus, Printer, Trash2, Unlock } from 'lucide-react'
+import { ChevronLeft, ChevronRight, FileSpreadsheet, Lock, Pencil, Plus, Printer, Trash2, Unlock } from 'lucide-react'
 import { localTodayIso } from '@shared/localDate'
 import { MONEY_CATEGORY_LABELS, type DayBookCategoryLine, type DayBookDay, type MoneyEntry } from '@shared/dayBook'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
@@ -44,6 +44,7 @@ export function DayBookDayPage() {
   const [accountFilter, setAccountFilter] = useState<number | 'all'>('all')
   const [modal, setModal] = useState<'add' | 'close' | 'reopen' | 'print' | null>(null)
   const [deleting, setDeleting] = useState<MoneyEntry | null>(null)
+  const [editing, setEditing] = useState<MoneyEntry | null>(null)
   const [busy, setBusy] = useState(false)
 
   const load = useCallback(async () => {
@@ -330,6 +331,11 @@ export function DayBookDayPage() {
                         {entry.description || entry.head || '—'}
                         {entry.reference ? <div className="muted">Ref {entry.reference}</div> : null}
                         {entry.note ? <div className="muted">{entry.note}</div> : null}
+                        {entry.editedAt ? (
+                          <div className="muted day-book-edited">
+                            Edited by {entry.editedByName || '—'} · {formatDisplayDateTime(entry.editedAt)}
+                          </div>
+                        ) : null}
                       </td>
                       <td>{entry.accountName}</td>
                       <td>{moneyModeLabel(entry.mode)}</td>
@@ -340,14 +346,24 @@ export function DayBookDayPage() {
                       <td className="muted">{entry.createdByName || '—'}</td>
                       <td className="num">
                         {entry.deletable ? (
-                          <button
-                            type="button"
-                            className="btn ghost btn-sm"
-                            aria-label="Delete entry"
-                            onClick={() => setDeleting(entry)}
-                          >
-                            <Trash2 size={15} aria-hidden />
-                          </button>
+                          <span className="day-book-row-actions">
+                            <button
+                              type="button"
+                              className="btn ghost btn-sm"
+                              aria-label="Edit entry"
+                              onClick={() => setEditing(entry)}
+                            >
+                              <Pencil size={15} aria-hidden />
+                            </button>
+                            <button
+                              type="button"
+                              className="btn ghost btn-sm"
+                              aria-label="Delete entry"
+                              onClick={() => setDeleting(entry)}
+                            >
+                              <Trash2 size={15} aria-hidden />
+                            </button>
+                          </span>
                         ) : null}
                       </td>
                     </tr>
@@ -383,6 +399,25 @@ export function DayBookDayPage() {
           onSaved={() => {
             setModal(null)
             showToast('Entry saved', 'success')
+            void load()
+          }}
+        />
+      ) : null}
+      {editing && day ? (
+        <AddEntryModal
+          date={date}
+          minDate={startDate}
+          maxDate={today}
+          editing={{
+            entry: editing,
+            pair: editing.transferGroup
+              ? day.entries.find((entry) => entry.transferGroup === editing.transferGroup && entry.id !== editing.id)
+              : undefined,
+          }}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null)
+            showToast('Entry updated', 'success')
             void load()
           }}
         />

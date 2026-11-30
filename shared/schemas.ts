@@ -807,6 +807,21 @@ export const manualMoneyEntrySchema = z
     path: ['head'],
   })
 
+export const manualMoneyEntryUpdateSchema = z
+  .object({
+    entryDate: calendarDateSchema,
+    accountId: z.number().int().positive(),
+    toAccountId: z.number().int().positive().optional(),
+    amount: moneyAmountSchema,
+    head: z.string().trim().max(60).optional().default(''),
+    reference: z.string().trim().max(64).optional().default(''),
+    note: z.string().trim().max(500).optional().default(''),
+  })
+  .refine((value) => value.toAccountId === undefined || value.toAccountId !== value.accountId, {
+    message: 'A transfer needs two different accounts',
+    path: ['toAccountId'],
+  })
+
 export const dayBookCloseSchema = z.object({
   date: calendarDateSchema,
   counts: z

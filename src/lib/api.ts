@@ -498,6 +498,18 @@ export const api = {
     reference?: string
     note?: string
   }) => request<MoneyEntry[]>('/api/day-book/entries', { method: 'POST', body: JSON.stringify(input) }),
+  updateMoneyEntry: (
+    id: number,
+    input: {
+      entryDate: string
+      accountId: number
+      toAccountId?: number
+      amount: number
+      head?: string
+      reference?: string
+      note?: string
+    },
+  ) => request<MoneyEntry[]>(`/api/day-book/entries/${id}`, { method: 'PUT', body: JSON.stringify(input) }),
   deleteMoneyEntry: (id: number) =>
     request<void>(`/api/day-book/entries/${id}`, { method: 'DELETE' }),
   setMoneyEntryCleared: (id: number, clearedDate: string | null) =>

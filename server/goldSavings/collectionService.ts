@@ -4,6 +4,7 @@ import {
   goldSavingLabel,
   loadMoneyAccountRow,
   postingsForSource,
+  postMoney,
   postToAccount,
 } from '../dayBook/postings'
 import type { GoldSavingPayment, GoldSavingPaymentInput } from '@shared/types'
@@ -123,11 +124,35 @@ export function collectPayment(
               : undefined
             : input.idempotencyKey,
           batchNo,
+          skipDayBook: Boolean(batchNo),
           createdBy: user.id,
           isAdmin: user.isAdmin,
         }),
       )
     })
+    if (batchNo) {
+      // One receipt, one line in the Day Book: the whole batch as it was paid.
+      const rows = db
+        .prepare(
+          `SELECT installment_no, total_received, receipt_no FROM gold_saving_payments
+           WHERE id IN (${ids.map(() => '?').join(',')}) ORDER BY installment_no`,
+        )
+        .all(...ids) as { installment_no: number; total_received: number; receipt_no: string }[]
+      const first = rows[0]
+      const last = rows[rows.length - 1]
+      postMoney(db, {
+        date: input.paymentDate,
+        mode: input.paymentMode,
+        accountId: input.moneyAccountId,
+        direction: 'in',
+        amount: rows.reduce((sum, row) => sum + row.total_received, 0),
+        category: 'gs_collection',
+        sourceType: 'gs_batch',
+        sourceId: ids[0],
+        description: `${goldSavingLabel(db, input.accountId)} · Installments ${first.installment_no}–${last.installment_no} · ${batchNo}`,
+        reference: input.transactionRef ?? '',
+      })
+    }
     return ids[0]
   })
   return getPayment(db, tx())
@@ -157,8 +182,17 @@ export function reversePayment(
     db.prepare(`UPDATE gold_saving_payments SET status = 'reversed' WHERE id = ?`).run(id)
     // The money goes back out of the account it came into, on the day of the
     // reversal, so a closed day keeps the totals it was counted with.
-    const original = postingsForSource(db, 'gs_payment', payment.id).find(
-      (row) => row.direction === 'in',
+    // A batch collection posted once under its first payment.
+    const batchFirstId = payment.batch_no
+      ? (
+          db
+            .prepare(`SELECT MIN(id) AS id FROM gold_saving_payments WHERE batch_no = ?`)
+            .get(payment.batch_no) as { id: number }
+        ).id
+      : null
+    const original = (
+      postingsForSource(db, 'gs_payment', payment.id).find((row) => row.direction === 'in') ??
+      (batchFirstId ? postingsForSource(db, 'gs_batch', batchFirstId).find((row) => row.direction === 'in') : undefined)
     )
     const originalAccount = original ? loadMoneyAccountRow(db, original.account_id) : undefined
     if (original && originalAccount) {
@@ -166,7 +200,8 @@ export function reversePayment(
         date: localTodayIso(),
         mode: original.mode,
         direction: 'out',
-        amount: original.amount,
+        // A batch line holds several installments; only this one goes back.
+        amount: payment.total_received,
         category: 'gs_reversal',
         sourceType: 'gs_payment_reversal',
         sourceId: payment.id,

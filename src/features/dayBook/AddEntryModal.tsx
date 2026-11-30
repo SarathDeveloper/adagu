@@ -1,5 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
-import { MANUAL_MONEY_KIND_LABELS, MANUAL_MONEY_KINDS, type ManualMoneyKind } from '@shared/dayBook'
+import {
+  MANUAL_MONEY_KIND_LABELS,
+  MANUAL_MONEY_KINDS,
+  manualKindOf,
+  type ManualMoneyKind,
+  type MoneyEntry,
+} from '@shared/dayBook'
 import { DateInput } from '../../components/DateInput'
 import { Modal } from '../../components/Modal'
 import { api } from '../../lib/api'
@@ -17,25 +23,44 @@ export function AddEntryModal({
   date,
   minDate,
   maxDate,
+  editing,
   onClose,
   onSaved,
 }: {
   date: string
   minDate: string
   maxDate: string
+  /** A typed entry to correct; for a transfer, `pair` is its other side. */
+  editing?: { entry: MoneyEntry; pair?: MoneyEntry }
   onClose: () => void
   onSaved: () => void
 }) {
   const options = useMoneyAccountOptions()
-  const accounts = useMemo(() => options?.accounts ?? [], [options])
-  const [kind, setKind] = useState<ManualMoneyKind>('expense')
-  const [entryDate, setEntryDate] = useState(date)
-  const [picked, setPicked] = useState<number | undefined>(undefined)
-  const [toPicked, setToPicked] = useState<number | undefined>(undefined)
-  const [amount, setAmount] = useState('')
-  const [head, setHead] = useState('')
-  const [reference, setReference] = useState('')
-  const [note, setNote] = useState('')
+  const editFrom = editing
+    ? editing.entry.direction === 'out' || !editing.pair
+      ? editing.entry
+      : editing.pair
+    : undefined
+  const editTo = editing?.pair ? (editFrom === editing.entry ? editing.pair : editing.entry) : undefined
+  const accounts = useMemo(() => {
+    const active = options?.accounts ?? []
+    // An entry may sit on an account that has since been turned off.
+    const extra = [editFrom, editTo]
+      .filter((side): side is MoneyEntry => Boolean(side))
+      .filter((side) => !active.some((account) => account.id === side.accountId))
+      .map((side) => ({ id: side.accountId, name: side.accountName, kind: side.accountKind, isDefault: false }))
+    return [...active, ...extra]
+  }, [options, editFrom, editTo])
+  const [kind, setKind] = useState<ManualMoneyKind>(
+    (editing && manualKindOf(editing.entry.category)) || 'expense',
+  )
+  const [entryDate, setEntryDate] = useState(editing?.entry.entryDate ?? date)
+  const [picked, setPicked] = useState<number | undefined>(editFrom?.accountId)
+  const [toPicked, setToPicked] = useState<number | undefined>(editTo?.accountId)
+  const [amount, setAmount] = useState(editing ? String(editing.entry.amount) : '')
+  const [head, setHead] = useState(editing?.entry.head ?? '')
+  const [reference, setReference] = useState(editing?.entry.reference ?? '')
+  const [note, setNote] = useState(editing?.entry.note ?? '')
   const [heads, setHeads] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -72,16 +97,17 @@ export function AddEntryModal({
     try {
       setBusy(true)
       setError(null)
-      await api.addMoneyEntry({
+      const fields = {
         entryDate,
-        kind,
         accountId,
         toAccountId: kind === 'transfer' ? toAccountId : undefined,
         amount: value,
         head: kind === 'expense' || kind === 'other_income' ? head.trim() : '',
         reference: reference.trim(),
         note: note.trim(),
-      })
+      }
+      if (editing) await api.updateMoneyEntry(editing.entry.id, fields)
+      else await api.addMoneyEntry({ ...fields, kind })
       onSaved()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save the entry')
@@ -95,7 +121,7 @@ export function AddEntryModal({
 
   return (
     <Modal
-      title="Add Day Book entry"
+      title={editing ? 'Edit Day Book entry' : 'Add Day Book entry'}
       onClose={onClose}
       busy={busy}
       entry
@@ -123,7 +149,7 @@ export function AddEntryModal({
         </p>
       ) : null}
       <div className="day-book-kind-picker" role="radiogroup" aria-label="Entry type">
-        {MANUAL_MONEY_KINDS.map((option) => (
+        {MANUAL_MONEY_KINDS.filter((option) => !editing || option === kind).map((option) => (
           <button
             key={option}
             type="button"

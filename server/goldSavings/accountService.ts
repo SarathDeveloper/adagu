@@ -123,6 +123,8 @@ export function postPaymentInTx(
     paymentMode: GoldSavingPaymentMode
     /** Day Book account the money landed in. */
     moneyAccountId?: number | null
+    /** A multi-installment collection posts once for the whole batch. */
+    skipDayBook?: boolean
     transactionRef?: string
     goldRate?: number
     goldRateOverrideReason?: string
@@ -266,7 +268,7 @@ export function postPaymentInTx(
     `UPDATE gold_saving_installments SET status = 'paid', paid_at = ? WHERE id = ?`,
   ).run(input.paymentDate, installment.id)
 
-  postMoney(db, {
+  if (!input.skipDayBook) postMoney(db, {
     date: input.paymentDate,
     mode: input.paymentMode,
     accountId: input.moneyAccountId,

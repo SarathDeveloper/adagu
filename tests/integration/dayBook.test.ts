@@ -349,6 +349,109 @@ describe('Day Book', () => {
     expect((await day(TODAY)).accounts[0].closing).toBe(0)
   })
 
+  it('collects several Gold Savings installments as one line and reverses one of them', async () => {
+    await setUp(TODAY, 0)
+    await getTestAgent()
+      .post('/api/metal-rates')
+      .send({ effectiveDate: TODAY, gold22k: 10000, gold24k: 11000, silverFine: 100 })
+    const scheme = await getTestAgent().post('/api/gold-savings/schemes').send({
+      name: 'Batch Scheme',
+      monthlyAmount: 1000,
+      durationMonths: 11,
+      purity: '22K',
+      goldRateSource: 'configured',
+      bonusType: 'none',
+      redemptionType: 'jewellery',
+    })
+    const customerId = await createCustomer('Batch Saver')
+    const enrolled = await getTestAgent().post('/api/gold-savings/accounts').send({
+      customerId,
+      schemeId: scheme.body.id,
+      enrollmentDate: TODAY,
+      firstInstallmentDate: TODAY,
+      termsAccepted: true,
+    })
+    expect(enrolled.status).toBe(201)
+    const batch = await getTestAgent().post('/api/gold-savings/payments').send({
+      accountId: enrolled.body.account.id,
+      paymentDate: TODAY,
+      amount: 1000,
+      installmentCount: 3,
+      paymentMode: 'cash',
+    })
+    expect(batch.status, JSON.stringify(batch.body)).toBe(201)
+
+    const lines = postings('gs_collection')
+    expect(lines).toHaveLength(1)
+    expect(lines[0]).toMatchObject({ amount: 3000, direction: 'in', source_type: 'gs_batch' })
+    const book = await day()
+    expect(book.entries.find((entry) => entry.category === 'gs_collection')?.description).toMatch(
+      /Installments 1–3/,
+    )
+
+    const middle = batch.body.batchPayments[1].id
+    const reversed = await getTestAgent()
+      .post(`/api/gold-savings/payments/${middle}/reverse`)
+      .send({ reason: 'Paid twice' })
+    expect(reversed.status).toBe(200)
+    expect(postings('gs_reversal')).toEqual([
+      expect.objectContaining({ amount: 1000, direction: 'out', account_id: counterCashId() }),
+    ])
+    expect((await day()).accounts[0].closing).toBe(2000)
+  })
+
+  it('corrects a typed entry, stamps who changed it, and respects the lock', async () => {
+    const sbi = await addBank('SBI Current')
+    await setUp(YESTERDAY, 1000, [sbi])
+    const tea = await getTestAgent()
+      .post('/api/day-book/entries')
+      .send({ entryDate: YESTERDAY, kind: 'expense', accountId: counterCashId(), amount: 120, head: 'Tea & snacks' })
+    const deposit = await getTestAgent()
+      .post('/api/day-book/entries')
+      .send({ entryDate: TODAY, kind: 'transfer', accountId: counterCashId(), toAccountId: sbi.id, amount: 500 })
+    expect(deposit.status).toBe(201)
+
+    // A tick on the bank side is cleared once the amount changes.
+    const bankSide = deposit.body.find((entry: MoneyEntry) => entry.direction === 'in')
+    await getTestAgent().put(`/api/day-book/entries/${bankSide.id}/cleared`).send({ clearedDate: TODAY })
+
+    const fixed = await getTestAgent()
+      .put(`/api/day-book/entries/${deposit.body[0].id}`)
+      .send({ entryDate: TODAY, accountId: counterCashId(), toAccountId: sbi.id, amount: 450 })
+    expect(fixed.status).toBe(200)
+    expect(fixed.body).toHaveLength(2)
+    for (const side of fixed.body as MoneyEntry[]) {
+      expect(side.amount).toBe(450)
+      expect(side.editedByName).toBe('admin')
+      expect(side.clearedDate).toBeNull()
+    }
+
+    // Moving the tea to the bank and to today.
+    const moved = await getTestAgent()
+      .put(`/api/day-book/entries/${tea.body[0].id}`)
+      .send({ entryDate: TODAY, accountId: sbi.id, amount: 150, head: 'Tea & snacks' })
+    expect(moved.status).toBe(200)
+    expect(moved.body[0]).toMatchObject({ entryDate: TODAY, accountName: 'SBI Current', amount: 150, mode: 'bank_transfer' })
+    const today = await day()
+    expect(today.accounts.find((line) => line.accountId === sbi.id)?.closing).toBe(100000 + 450 - 150)
+
+    // Counter postings cannot be edited here, and a closed day cannot be changed.
+    await getTestAgent()
+      .post('/api/day-book/close')
+      .send({ date: YESTERDAY, counts: [{ accountId: counterCashId(), counted: 1000 }] })
+    const back = await getTestAgent()
+      .put(`/api/day-book/entries/${tea.body[0].id}`)
+      .send({ entryDate: YESTERDAY, accountId: counterCashId(), amount: 150, head: 'Tea & snacks' })
+    expect(back.status).toBe(409)
+    const pledgeId = await createPledge(await createCustomer())
+    await getTestAgent().post(`/api/pledges/${pledgeId}/sanction`).send({})
+    const loanLine = (await day()).entries.find((entry) => entry.category === 'adagu_loan')!
+    const counter = await getTestAgent()
+      .put(`/api/day-book/entries/${loanLine.id}`)
+      .send({ entryDate: TODAY, accountId: counterCashId(), amount: 1 })
+    expect(counter.status).toBe(400)
+  })
+
   it('posts an outside auction sale and the surplus handed back', async () => {
     const pledgeId = await createPledge(await createCustomer('Auctioned'), {
       pledgeDate: '2026-06-01',

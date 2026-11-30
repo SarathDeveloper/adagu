@@ -14,6 +14,7 @@ import {
   type DayBookHistoryRow,
   type DayBookModeLine,
   type DayBookSetupState,
+  manualKindOf,
   type ManualMoneyKind,
   type MoneyAccount,
   type MoneyAccountBalance,
@@ -29,6 +30,7 @@ import { currentActor } from '../lib/requestContext'
 import { getShopSetting, setShopSetting } from '../lib/settingsStore'
 import {
   assertDayOpen,
+  assertDayWritable,
   dayBookStartDate,
   displayDate,
   isDayClosed,
@@ -310,6 +312,8 @@ interface MoneyEntryRow {
   cleared_date: string | null
   created_by_name: string
   created_at: string
+  edited_by_name: string
+  edited_at: string | null
 }
 
 const ENTRY_SELECT = `
@@ -337,6 +341,8 @@ function mapEntry(row: MoneyEntryRow, closed: boolean): MoneyEntry {
     clearedDate: row.cleared_date,
     createdByName: row.created_by_name ?? '',
     createdAt: row.created_at,
+    editedByName: row.edited_by_name ?? '',
+    editedAt: row.edited_at ?? null,
     deletable: row.source_type === 'manual' && !closed,
   }
 }
@@ -450,6 +456,128 @@ export function addManualEntry(db: Database.Database, input: ManualEntryInput): 
     .prepare(`${ENTRY_SELECT} WHERE e.id IN (${ids.map(() => '?').join(',')}) ORDER BY e.id`)
     .all(...ids) as MoneyEntryRow[]
   return mapEntries(db, rows)
+}
+
+export interface ManualEntryUpdate {
+  entryDate: string
+  accountId: number
+  toAccountId?: number
+  amount: number
+  head?: string
+  reference?: string
+  note?: string
+}
+
+/**
+ * Correct a typed entry in place. Its type stays; the old and the new date
+ * must both be open, and the change is stamped with who made it. A bank tick
+ * is cleared when the account or amount changes, since it no longer matches.
+ */
+export function updateManualEntry(db: Database.Database, id: number, input: ManualEntryUpdate): MoneyEntry[] {
+  const row = db.prepare(`SELECT * FROM money_entries WHERE id = ?`).get(id) as
+    | {
+        id: number
+        source_type: string
+        category: MoneyCategory
+        transfer_group: string | null
+        entry_date: string
+        account_id: number
+        amount: number
+        direction: MoneyDirection
+      }
+    | undefined
+  if (!row) throw new HttpError(404, 'Entry not found')
+  const kind = row.source_type === 'manual' ? manualKindOf(row.category) : null
+  if (!kind) {
+    throw new HttpError(
+      400,
+      'This entry came from a counter payment. Undo or reverse the payment where it was taken.',
+    )
+  }
+  if (input.entryDate > localTodayIso()) {
+    throw new HttpError(400, 'An entry cannot be dated in the future')
+  }
+  if (kind === 'expense' && !(input.head ?? '').trim()) {
+    throw new HttpError(400, 'Choose an expense head')
+  }
+
+  const sides = row.transfer_group
+    ? (db
+        .prepare(`SELECT * FROM money_entries WHERE transfer_group = ? ORDER BY id`)
+        .all(row.transfer_group) as (typeof row)[])
+    : [row]
+  for (const side of sides) assertDayOpen(db, side.entry_date)
+  assertDayWritable(db, input.entryDate)
+
+  const amount = roundMoney(input.amount)
+  const actor = currentActor()
+  const update = db.prepare(
+    `UPDATE money_entries SET
+       entry_date = ?, account_id = ?, amount = ?, mode = ?, description = ?, head = ?,
+       reference = ?, note = ?,
+       cleared_date = CASE WHEN account_id = ? AND amount = ? THEN cleared_date ELSE NULL END,
+       edited_by_name = ?, edited_at = datetime('now')
+     WHERE id = ?`,
+  )
+
+  if (kind === 'transfer') {
+    const out = sides.find((side) => side.direction === 'out')
+    const into = sides.find((side) => side.direction === 'in')
+    if (!out || !into) throw new HttpError(400, 'This transfer is incomplete')
+    const from = activeOrSameAccount(db, input.accountId, out.account_id)
+    const to = activeOrSameAccount(db, input.toAccountId ?? into.account_id, into.account_id)
+    if (from.id === to.id) throw new HttpError(400, 'A transfer needs two different accounts')
+    const mode = from.kind === 'cash' && to.kind === 'cash' ? 'cash' : 'bank_transfer'
+    const description = `${from.name} → ${to.name}`
+    for (const [side, account] of [
+      [out, from],
+      [into, to],
+    ] as const) {
+      update.run(
+        input.entryDate,
+        account.id,
+        amount,
+        mode,
+        description,
+        '',
+        (input.reference ?? '').trim(),
+        (input.note ?? '').trim(),
+        account.id,
+        amount,
+        actor.userName,
+        side.id,
+      )
+    }
+  } else {
+    const account = activeOrSameAccount(db, input.accountId, row.account_id)
+    const head = (input.head ?? '').trim()
+    update.run(
+      input.entryDate,
+      account.id,
+      amount,
+      account.kind === 'cash' ? 'cash' : 'bank_transfer',
+      head || MONEY_CATEGORY_LABELS[row.category],
+      head,
+      (input.reference ?? '').trim(),
+      (input.note ?? '').trim(),
+      account.id,
+      amount,
+      actor.userName,
+      row.id,
+    )
+  }
+
+  const ids = sides.map((side) => side.id)
+  const rows = db
+    .prepare(`${ENTRY_SELECT} WHERE e.id IN (${ids.map(() => '?').join(',')}) ORDER BY e.id`)
+    .all(...ids) as MoneyEntryRow[]
+  return mapEntries(db, rows)
+}
+
+/** An entry may keep an account that has since been turned off; a new choice must be active. */
+function activeOrSameAccount(db: Database.Database, id: number, currentId: number): MoneyAccountRow {
+  if (id === currentId) return requireAccount(db, id)
+  return activeAccount(db, id)
 }
 
 /** Delete a manual entry (both sides of a transfer). Counter postings cannot be deleted here. */

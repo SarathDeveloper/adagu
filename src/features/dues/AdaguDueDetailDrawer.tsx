@@ -28,6 +28,7 @@ import {
 } from '../../lib/format'
 import { api } from '../../lib/api'
 import { useAuth } from '../auth/authContext'
+import { AuctionSurplusPanel } from './AuctionSurplusPanel'
 import { AdaguQuickActions } from './AdaguQuickActions'
 import { pledgePaymentModeLabel } from './pledgePaymentModes'
 import { PledgePhotosStrip } from '../pledges/PledgePhotosStrip'
@@ -721,6 +722,13 @@ export function AdaguDueDetailDrawer({
                   <button type="button" className="btn" disabled={busy} onClick={onCollectShortfall}>
                     Collect shortfall
                   </button>
+                ) : null}
+                {summary.status === 'forfeited' ? (
+                  <AuctionSurplusPanel
+                    pledgeId={summary.pledgeId}
+                    receiptNo={summary.receiptNo}
+                    onChanged={onChanged}
+                  />
                 ) : null}
               </div>
             </section>
