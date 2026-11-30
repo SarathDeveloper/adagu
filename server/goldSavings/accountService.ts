@@ -121,7 +121,7 @@ export function postPaymentInTx(
     lateFee?: number
     discount?: number
     paymentMode: GoldSavingPaymentMode
-    /** Day Book account the money landed in. */
+    /** Daily Ledger account the money landed in. */
     moneyAccountId?: number | null
     /** A multi-installment collection posts once for the whole batch. */
     skipDayBook?: boolean

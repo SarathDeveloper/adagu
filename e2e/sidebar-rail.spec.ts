@@ -25,7 +25,7 @@ test('sidebar rail expands on hover and collapses when the pointer leaves', asyn
   await dashboard.hover()
   await expect.poll(() => rail.evaluate((el) => el.getBoundingClientRect().width)).toBeGreaterThan(200)
   expect(await labelFitsRail(dashboard)).toBe(true)
-  await expect(window.locator('.sidebar-logout-label')).toHaveCSS('opacity', '1')
+  await expect(window.getByRole('button', { name: 'Sign out' }).locator('.sidebar-logout-label')).toHaveCSS('opacity', '1')
   expect(await navHasHorizontalOverflow(nav)).toBe(false)
 
   await parkPointer(window)
@@ -42,7 +42,7 @@ test('sidebar rail expands to show the sign out label', async ({ window }) => {
 
   await window.getByRole('button', { name: 'Sign out' }).hover()
   await expect.poll(() => rail.evaluate((el) => el.getBoundingClientRect().width)).toBeGreaterThan(collapsed + 100)
-  await expect(window.locator('.sidebar-logout-label')).toHaveCSS('opacity', '1')
+  await expect(window.getByRole('button', { name: 'Sign out' }).locator('.sidebar-logout-label')).toHaveCSS('opacity', '1')
   await expect(window.locator('.nav-tooltip')).toHaveCount(0)
 
   await parkPointer(window)

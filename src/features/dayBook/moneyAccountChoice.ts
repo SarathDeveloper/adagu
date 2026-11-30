@@ -8,7 +8,7 @@ import { api } from '../../lib/api'
 
 /**
  * The account picker every money window shows next to its payment mode.
- * Options are loaded once and shared; the Day Book refreshes them when an
+ * Options are loaded once and shared; the Daily Ledger refreshes them when an
  * admin adds or changes an account.
  */
 
@@ -95,8 +95,8 @@ export function useAccountChoice(mode: string): AccountChoice {
   if (options && setupDone && candidates.length === 0) {
     problem =
       kind === 'cash'
-        ? 'Add a cash wallet in Day Book → Accounts first.'
-        : 'Add a bank account in Day Book → Accounts first.'
+        ? 'Add a cash wallet in Daily Ledger → Accounts first.'
+        : 'Add a bank account in Daily Ledger → Accounts first.'
   }
   return {
     mode,

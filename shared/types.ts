@@ -356,6 +356,8 @@ export interface User {
   mustChangePassword: boolean
   active: boolean
   features: FeatureKey[]
+  /** This person's sidebar order (menu keys); empty for the default order. */
+  navOrder: string[]
   createdAt: string
 }
 
@@ -402,7 +404,7 @@ export type PledgeCollectionMode = 'cash' | 'upi' | 'card' | 'bank_transfer'
 
 export interface PledgeSanctionInput {
   allowAboveLtv?: boolean
-  /** How the loan money was handed over, and from which Day Book account. */
+  /** How the loan money was handed over, and from which Daily Ledger account. */
   payoutMode?: PledgeCollectionMode
   payoutAccountId?: number
 }
@@ -627,7 +629,7 @@ export interface PledgeTopupInput {
   pledgeId: number
   topupDate: string
   amount: number
-  /** How the loan money was handed over, and from which Day Book account. */
+  /** How the loan money was handed over, and from which Daily Ledger account. */
   payoutMode?: PledgeCollectionMode
   payoutAccountId?: number
   note?: string
@@ -661,7 +663,7 @@ export interface PledgeRedeemInput {
   amountCollected: number
   discount?: number
   mode?: PledgePaymentMode
-  /** Day Book account the money lands in (or leaves from). */
+  /** Daily Ledger account the money lands in (or leaves from). */
   accountId?: number
 }
 
@@ -669,7 +671,7 @@ export interface PledgeReleaseItemInput {
   date: string
   amount: number
   mode?: PledgePaymentMode
-  /** Day Book account the money lands in (or leaves from). */
+  /** Daily Ledger account the money lands in (or leaves from). */
   accountId?: number
 }
 
@@ -678,7 +680,7 @@ export interface PledgeCollectInput {
   collectedDate: string
   amount: number
   mode?: PledgePaymentMode
-  /** Day Book account the money lands in (or leaves from). */
+  /** Daily Ledger account the money lands in (or leaves from). */
   accountId?: number
   /** UPI / bank transaction reference. */
   reference?: string
@@ -693,9 +695,9 @@ export interface PledgeRenewInput {
   id: number
   renewDate: string
   mode?: PledgePaymentMode
-  /** Day Book account the money lands in (or leaves from). */
+  /** Daily Ledger account the money lands in (or leaves from). */
   accountId?: number
-  /** How the loan money was handed over, and from which Day Book account. */
+  /** How the loan money was handed over, and from which Daily Ledger account. */
   payoutMode?: PledgeCollectionMode
   payoutAccountId?: number
   newLoanAmount?: number
@@ -740,7 +742,7 @@ export interface PledgeAuctionInput {
   saleAmount: number
   /** How an outside buyer paid. A shop buyer moves no money. */
   mode?: PledgeCollectionMode
-  /** Day Book account the money lands in (or leaves from). */
+  /** Daily Ledger account the money lands in (or leaves from). */
   accountId?: number
   writeOffShortfall?: boolean
   note?: string
@@ -750,7 +752,7 @@ export interface PledgeAuctionSurplusInput {
   id: number
   surplusPaidDate: string
   mode?: PledgePaymentMode
-  /** Day Book account the money lands in (or leaves from). */
+  /** Daily Ledger account the money lands in (or leaves from). */
   accountId?: number
 }
 
@@ -759,7 +761,7 @@ export interface PledgeShortfallInput {
   collectedDate: string
   amount: number
   mode?: PledgePaymentMode
-  /** Day Book account the money lands in (or leaves from). */
+  /** Daily Ledger account the money lands in (or leaves from). */
   accountId?: number
 }
 
@@ -881,7 +883,7 @@ export interface GoldSavingCancelInput {
   reason: string
   refundDate?: string
   paymentMode?: GoldSavingPaymentMode
-  /** Day Book account the money lands in or leaves from. */
+  /** Daily Ledger account the money lands in or leaves from. */
   moneyAccountId?: number
   transactionRef?: string
   deductionOverride?: number
@@ -922,7 +924,7 @@ export interface GoldSavingInitialPaymentInput {
   amount: number
   paymentDate: string
   paymentMode: GoldSavingPaymentMode
-  /** Day Book account the money lands in or leaves from. */
+  /** Daily Ledger account the money lands in or leaves from. */
   moneyAccountId?: number
   transactionRef?: string
   goldRate?: number
@@ -1003,7 +1005,7 @@ export interface GoldSavingPaymentInput {
   lateFee?: number
   discount?: number
   paymentMode: GoldSavingPaymentMode
-  /** Day Book account the money lands in or leaves from. */
+  /** Daily Ledger account the money lands in or leaves from. */
   moneyAccountId?: number
   transactionRef?: string
   goldRate?: number
@@ -1075,7 +1077,7 @@ export interface GoldSavingRedemptionInput {
   redemptionKind: 'payout'
   goldWeight?: number
   paymentMode: GoldSavingPaymentMode
-  /** Day Book account the money lands in or leaves from. */
+  /** Daily Ledger account the money lands in or leaves from. */
   moneyAccountId?: number
   transactionRef?: string
   acceptRateDate?: boolean

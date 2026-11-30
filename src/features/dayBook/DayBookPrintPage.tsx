@@ -23,7 +23,7 @@ export function DayBookPrintPage() {
         setShop(shopSettingsToDisplay(settings))
         applyPaperDataset('a4')
       } catch (err) {
-        if (active) setError(err instanceof Error ? err.message : 'Failed to load the Day Book')
+        if (active) setError(err instanceof Error ? err.message : 'Failed to load the Daily Ledger')
       }
     })()
     return () => {
@@ -48,6 +48,6 @@ export function DayBookPrintPage() {
   }, [day, shop, error])
 
   if (error) return <p className="day-book-print-status">{error}</p>
-  if (!day || !shop) return <p className="day-book-print-status">Preparing Day Book…</p>
+  if (!day || !shop) return <p className="day-book-print-status">Preparing Daily Ledger…</p>
   return <DayBookPrint day={day} shop={shop} />
 }

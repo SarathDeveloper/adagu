@@ -12,6 +12,18 @@ export type UserRow = {
   must_change_password: number
   active: number
   created_at: string
+  nav_order?: string
+}
+
+/** The saved sidebar order; anything unreadable falls back to the default. */
+function parseNavOrder(raw: string | undefined): string[] {
+  if (!raw) return []
+  try {
+    const value: unknown = JSON.parse(raw)
+    return Array.isArray(value) ? value.filter((key): key is string => typeof key === 'string') : []
+  } catch {
+    return []
+  }
 }
 
 export function listUserFeatures(db: Database.Database, userId: number, role: UserRole): FeatureKey[] {
@@ -34,6 +46,7 @@ export function mapUser(db: Database.Database, row: UserRow): User {
     mustChangePassword: row.must_change_password === 1,
     active: row.active === 1,
     features: listUserFeatures(db, row.id, row.role),
+    navOrder: parseNavOrder(row.nav_order),
     createdAt: row.created_at,
   }
 }

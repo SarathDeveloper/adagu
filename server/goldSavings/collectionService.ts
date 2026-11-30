@@ -131,7 +131,7 @@ export function collectPayment(
       )
     })
     if (batchNo) {
-      // One receipt, one line in the Day Book: the whole batch as it was paid.
+      // One receipt, one line in the Daily Ledger: the whole batch as it was paid.
       const rows = db
         .prepare(
           `SELECT installment_no, total_received, receipt_no FROM gold_saving_payments

@@ -25,7 +25,7 @@ type DesktopAPI = {
     title: string,
     icon: { rgba: Uint8Array; width: number; height: number } | null,
   ) => Promise<void>
-  /** Save bytes through the native Save dialog. Missing on shells older than the Day Book. */
+  /** Save bytes through the native Save dialog. Missing on shells older than the Daily Ledger. */
   saveFile?: (
     bytes: Uint8Array,
     defaultFilename: string,

@@ -32,7 +32,7 @@ export function DayBookPrint({ day, shop }: { day: DayBookDay; shop?: ShopDispla
             ))}
           </div>
           <div className="day-book-print-title">
-            <h2>Day Book</h2>
+            <h2>Daily Ledger</h2>
             <p>{formatDisplayDate(day.date)}</p>
             <p>{status}</p>
           </div>

@@ -32,7 +32,7 @@ export function displayDate(iso: string): string {
   return `${Number(match[3])} ${MONTHS[Number(match[2]) - 1]} ${match[1]}`
 }
 
-/** The Day Book start date, or null until an admin sets it up. */
+/** The Daily Ledger start date, or null until an admin sets it up. */
 export function dayBookStartDate(db: Database.Database): string | null {
   const value = getShopSetting(db, 'day_book_start_date', '').trim()
   return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null
@@ -50,14 +50,14 @@ export function assertDayOpen(db: Database.Database, date: string): void {
   if (isDayClosed(db, date)) {
     throw new HttpError(
       409,
-      `The Day Book for ${displayDate(date)} is closed. Ask an admin to reopen that day first.`,
+      `The Daily Ledger for ${displayDate(date)} is closed. Ask an admin to reopen that day first.`,
     )
   }
 }
 
 /**
  * Throws when new money would land outside the book: on a closed day, or (once
- * the Day Book is set up) before its start date, where it would silently drop
+ * the Daily Ledger is set up) before its start date, where it would silently drop
  * out of every balance and the evening count would not tally.
  */
 export function assertDayWritable(db: Database.Database, date: string): void {
@@ -65,7 +65,7 @@ export function assertDayWritable(db: Database.Database, date: string): void {
   if (start && date < start) {
     throw new HttpError(
       409,
-      `The Day Book starts on ${displayDate(start)}. Use a date on or after it for money taken or paid now.`,
+      `The Daily Ledger starts on ${displayDate(start)}. Use a date on or after it for money taken or paid now.`,
     )
   }
   assertDayOpen(db, date)
@@ -104,7 +104,7 @@ function modeLabel(mode: string): string {
 /**
  * Pick the account a payment settles into. An account the person chose wins,
  * as long as it suits the mode. Without one, the only account of the right
- * kind is used. Before the Day Book is set up an ambiguous payment is simply
+ * kind is used. Before the Daily Ledger is set up an ambiguous payment is simply
  * not posted (returns null); after setup the person must choose.
  */
 export function resolveMoneyAccount(
@@ -145,8 +145,8 @@ export function resolveMoneyAccount(
     throw new HttpError(
       400,
       kind === 'cash'
-        ? 'Add a cash wallet in Day Book → Accounts first'
-        : `Add a bank account in Day Book → Accounts before taking ${modeLabel(mode)} payments`,
+        ? 'Add a cash wallet in Daily Ledger → Accounts first'
+        : `Add a bank account in Daily Ledger → Accounts before taking ${modeLabel(mode)} payments`,
     )
   }
   throw new HttpError(400, `Choose which bank account this ${modeLabel(mode)} payment used`)
@@ -198,7 +198,7 @@ function insertEntry(db: Database.Database, account: MoneyAccountRow, input: Pos
 }
 
 /**
- * Write one Day Book posting. Call it inside the same transaction as the money
+ * Write one Daily Ledger posting. Call it inside the same transaction as the money
  * event so the two can never drift. Returns the posting id, or null when there
  * was nothing to post (zero amount, or no account before setup).
  */

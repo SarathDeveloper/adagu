@@ -4,11 +4,11 @@ import { seedPledge } from './helpers/seed'
 
 const SHOTS = process.env.DAY_BOOK_SHOTS
 
-test('sets up the Day Book, routes a UPI collection to a bank and closes the day', async ({ window }) => {
+test('sets up the Daily Ledger, routes a UPI collection to a bank and closes the day', async ({ window }) => {
   await seedPledge(window)
 
-  await sidebarLink(window, 'Day Book').click()
-  await expect(window.getByRole('heading', { name: 'Set up the Day Book' })).toBeVisible()
+  await sidebarLink(window, 'Daily Ledger').click()
+  await expect(window.getByRole('heading', { name: 'Set up the Daily Ledger' })).toBeVisible()
   await window.getByLabel('Opening balance for Counter Cash').fill('50000')
 
   await window.getByRole('button', { name: 'Add bank account' }).click()
@@ -23,10 +23,10 @@ test('sets up the Day Book, routes a UPI collection to a bank and closes the day
   await expect(second).toBeHidden()
   await window.getByLabel('Opening balance for SBI Current').fill('100000')
   if (SHOTS) await window.screenshot({ path: `${SHOTS}/1-setup.png`, fullPage: true })
-  await window.getByRole('button', { name: 'Start the Day Book' }).click()
+  await window.getByRole('button', { name: 'Start the Daily Ledger' }).click()
 
   // The loan sanctioned before setup is already in the book: 50000 − 10000.
-  await expect(window.getByRole('heading', { name: 'Day Book', exact: true })).toBeVisible()
+  await expect(window.getByRole('heading', { name: 'Daily Ledger', exact: true })).toBeVisible()
   const balances = window.locator('.day-book-balance-table')
   await expect(balances.getByRole('row', { name: /Counter Cash/ })).toContainText('40,000')
 
@@ -49,9 +49,9 @@ test('sets up the Day Book, routes a UPI collection to a bank and closes the day
   await window.keyboard.press('Escape')
 
   // An expense from the drawer.
-  await sidebarLink(window, 'Day Book').click()
+  await sidebarLink(window, 'Daily Ledger').click()
   await window.getByRole('button', { name: 'Add entry' }).click()
-  const entry = window.getByRole('dialog', { name: 'Add Day Book entry' })
+  const entry = window.getByRole('dialog', { name: 'Add Daily Ledger entry' })
   await entry.getByLabel('Amount').fill('120')
   await entry.getByLabel('Expense head').fill('Tea & snacks')
   await entry.getByRole('button', { name: 'Save entry' }).click()
@@ -64,7 +64,7 @@ test('sets up the Day Book, routes a UPI collection to a bank and closes the day
   // Correct the tea to ₹100: the drawer gets ₹20 back and the row says who changed it.
   const teaRow = window.locator('.day-book-entries-table tbody tr').filter({ hasText: 'Tea & snacks' })
   await teaRow.getByRole('button', { name: 'Edit entry' }).click()
-  const edit = window.getByRole('dialog', { name: 'Edit Day Book entry' })
+  const edit = window.getByRole('dialog', { name: 'Edit Daily Ledger entry' })
   await edit.getByLabel('Amount').fill('100')
   await edit.getByRole('button', { name: 'Save entry' }).click()
   await expect(edit).toBeHidden()
@@ -88,7 +88,7 @@ test('sets up the Day Book, routes a UPI collection to a bank and closes the day
   await expect(window.locator('.day-book-category--out')).not.toContainText('Cash short')
 
   await window.getByRole('button', { name: 'Print' }).click()
-  const preview = window.getByRole('dialog', { name: /Day Book · / })
+  const preview = window.getByRole('dialog', { name: /Daily Ledger · / })
   const sheet = preview.frameLocator('iframe').locator('.day-book-print')
   await expect(sheet).toContainText('Counted by')
   await expect(sheet).toContainText('Tea & snacks')
@@ -110,4 +110,29 @@ test('sets up the Day Book, routes a UPI collection to a bank and closes the day
   await expect(window.locator('.day-book-history-table')).toContainText('₹100 short')
   await expect(window.locator('.day-book-category--out')).toContainText('Tea & snacks')
   if (SHOTS) await window.screenshot({ path: `${SHOTS}/7-history.png`, fullPage: true })
+})
+
+test('each person can arrange the sidebar and it stays after reloading', async ({ window }) => {
+  const navLabels = () => window.locator('.sidebar-nav .nav-link').allInnerTexts()
+  const before = await navLabels()
+  expect(before.indexOf('Daily Ledger')).toBeGreaterThan(1)
+
+  await window.getByRole('button', { name: 'Arrange menu' }).click()
+  const arrange = window.getByRole('dialog', { name: 'Arrange menu' })
+  // Move Daily Ledger to the top with the arrows.
+  for (let i = 0; i < before.indexOf('Daily Ledger'); i += 1) {
+    await arrange.getByRole('button', { name: 'Move Daily Ledger up' }).click()
+  }
+  await expect(arrange.getByRole('button', { name: 'Move Daily Ledger up' })).toBeDisabled()
+  await arrange.getByRole('button', { name: 'Save order' }).click()
+  await expect(arrange).toBeHidden()
+  await expect.poll(navLabels).toEqual(['Daily Ledger', ...before.filter((label) => label !== 'Daily Ledger')])
+
+  await window.reload()
+  await expect.poll(navLabels).toEqual(['Daily Ledger', ...before.filter((label) => label !== 'Daily Ledger')])
+
+  await window.getByRole('button', { name: 'Arrange menu' }).click()
+  await window.getByRole('button', { name: 'Reset to default' }).click()
+  await window.getByRole('button', { name: 'Save order' }).click()
+  await expect.poll(navLabels).toEqual(before)
 })

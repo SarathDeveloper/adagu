@@ -16,7 +16,7 @@ const DAY_BOOK_TABS = [
 ]
 
 /**
- * Day Book module: the daily cash book, the money accounts (cash wallets and
+ * Daily Ledger module: the daily cash book, the money accounts (cash wallets and
  * banks) and closed-day history. Until an admin sets it up, the module shows
  * the one-time setup instead of its tabs.
  */
@@ -31,7 +31,7 @@ export function DayBookLayout() {
       setError(null)
       setSetup(await api.getDayBookSetup())
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load the Day Book')
+      setError(err instanceof Error ? err.message : 'Failed to load the Daily Ledger')
     }
   }, [])
 
@@ -43,7 +43,7 @@ export function DayBookLayout() {
         if (active) setSetup(state)
       })
       .catch((err) => {
-        if (active) setError(err instanceof Error ? err.message : 'Failed to load the Day Book')
+        if (active) setError(err instanceof Error ? err.message : 'Failed to load the Daily Ledger')
       })
     return () => {
       active = false
@@ -72,7 +72,7 @@ export function DayBookLayout() {
     ) : (
       <div className="app-page">
         <EmptyState
-          title="The Day Book is not set up yet"
+          title="The Daily Ledger is not set up yet"
           description="An admin needs to add the shop's cash wallets and bank accounts and choose the start date first."
         />
       </div>
@@ -83,7 +83,7 @@ export function DayBookLayout() {
   return (
     <div className="inventory-shell">
       <div className="billing-chrome">
-        <div className="billing-chrome-tabs" role="tablist" aria-label="Day Book">
+        <div className="billing-chrome-tabs" role="tablist" aria-label="Daily Ledger">
           {DAY_BOOK_TABS.map((tab) => {
             const selected = tab.end
               ? location.pathname === tab.to

@@ -71,7 +71,7 @@ export const pledgePaymentModeSchema = z.enum([
  * would hide real cash from the drawer and the collections report.
  */
 export const pledgeCollectionModeSchema = z.enum(['cash', 'upi', 'card', 'bank_transfer'])
-/** Day Book account the money lands in or leaves from. */
+/** Daily Ledger account the money lands in or leaves from. */
 export const moneyAccountIdSchema = z.number().int().positive().optional()
 export const paperSizeSchema = z.enum(['a5', 'a4', 'thermal'])
 export const printCopiesSchema = z.number().int().min(1).max(5)
@@ -233,6 +233,13 @@ export const FEATURE_KEY_VALUES = [
 ] as const
 
 export const featureKeySchema = z.enum(FEATURE_KEY_VALUES)
+
+export const navOrderSchema = z.object({
+  order: z
+    .array(z.string().regex(/^[a-z_]{1,40}$/, 'Unknown menu item'))
+    .max(30)
+    .refine((keys) => new Set(keys).size === keys.length, 'A menu item appears twice'),
+})
 
 export const loginSchema = z.object({
   username: z.string().trim().min(1).max(80),
@@ -742,7 +749,7 @@ export const hostCrashReportSchema = z.object({
   fatal: z.boolean().optional().default(false),
 })
 
-// ---------------------------------------------------------------- Day Book
+// ---------------------------------------------------------------- Daily Ledger
 
 const moneyAmountSchema = z.number().positive().max(1_000_000_000)
 const moneyBalanceSchema = z.number().min(-1_000_000_000).max(1_000_000_000)

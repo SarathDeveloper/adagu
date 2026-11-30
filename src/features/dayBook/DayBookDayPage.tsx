@@ -117,7 +117,7 @@ export function DayBookDayPage() {
   return (
     <div className="app-page day-book-page">
       <PageHeader
-        title="Day Book"
+        title="Daily Ledger"
         subtitle="Every rupee that came in or went out today, by cash wallet and bank account."
         actions={
           <div className="page-header-actions">
@@ -161,7 +161,7 @@ export function DayBookDayPage() {
           value={date}
           min={startDate}
           max={today}
-          ariaLabel="Day Book date"
+          ariaLabel="Daily Ledger date"
           onChange={(next) => goTo(next || today)}
           showIcon
         />
@@ -447,9 +447,9 @@ export function DayBookDayPage() {
       ) : null}
       {modal === 'print' ? (
         <PrintPreviewModal
-          title={`Day Book · ${formatDisplayDate(date)}`}
+          title={`Daily Ledger · ${formatDisplayDate(date)}`}
           path={printPreviewPaths.dayBook(date)}
-          pdfFilename={`day-book-${date}.pdf`}
+          pdfFilename={`daily-ledger-${date}.pdf`}
           onClose={() => setModal(null)}
         />
       ) : null}

@@ -43,7 +43,7 @@ export interface RedeemInTxInput {
   goldRate?: number
   payoutAmount?: number
   paymentMode?: string
-  /** Day Book account the payout left from. */
+  /** Daily Ledger account the payout left from. */
   moneyAccountId?: number | null
   transactionRef?: string
   notes?: string

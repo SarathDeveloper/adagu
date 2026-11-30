@@ -79,7 +79,7 @@ router.get(
 router.post(
   '/setup',
   asyncHandler((req, res) => {
-    requireAdmin(req, 'Only an admin can set up the Day Book')
+    requireAdmin(req, 'Only an admin can set up the Daily Ledger')
     const input = parseBody(dayBookSetupSchema, req.body)
     const db = getDatabase()
     res.json(db.transaction(() => setupDayBook(db, input))())
@@ -322,7 +322,7 @@ router.get(
       'Content-Type',
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     )
-    res.setHeader('Content-Disposition', `attachment; filename="day-book-${from}-to-${to}.xlsx"`)
+    res.setHeader('Content-Disposition', `attachment; filename="daily-ledger-${from}-to-${to}.xlsx"`)
     res.send(buffer)
   }),
 )

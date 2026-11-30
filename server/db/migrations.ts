@@ -81,6 +81,7 @@ export function getMigrations(): { version: number; sql: string; disableForeignK
     { version: 71, sql: loadMigrationSql('071_kyc_key_wraps.sql') },
     { version: 72, sql: loadMigrationSql('072_day_book.sql') },
     { version: 73, sql: loadMigrationSql('073_money_entry_edits.sql') },
+    { version: 74, sql: loadMigrationSql('074_user_nav_order.sql') },
   ]
 }
 

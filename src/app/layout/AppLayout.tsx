@@ -1,20 +1,6 @@
 import { useEffect, useState, Suspense } from 'react'
 import { NavLink, Outlet, Navigate, useLocation } from 'react-router-dom'
-import {
-  BarChart3,
-  BookOpen,
-  Handshake,
-  House,
-  LogOut,
-  Menu,
-  PiggyBank,
-  Settings,
-  Users,
-  UserCog,
-  Wallet,
-  X,
-} from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+import { ArrowUpDown, LogOut, Menu, X } from 'lucide-react'
 import type { FeatureKey } from '@shared/types'
 import { useAuth } from '../../features/auth/authContext'
 import { useShopBranding } from '../../features/settings/shopBrandingContext'
@@ -25,26 +11,10 @@ import { localImageSrc } from '../../features/print/mapShopDisplay'
 import { LoadingState } from '../../components/LoadingState'
 import { GOLD_SAVINGS_VISIBLE } from '../../features/goldSavings/visibility'
 import { warmPrintPreview } from '../../print/warmPrint'
+import { ArrangeMenuModal } from './ArrangeMenuModal'
+import { NAV_ITEMS, orderNavItems } from './navItems'
 
 const APP_VERSION = '1.0.0'
-
-const links: {
-  to: string
-  label: string
-  icon: LucideIcon
-  feature: FeatureKey | 'users'
-  adminOnly?: boolean
-}[] = [
-  { to: '/dashboard', label: 'Dashboard', icon: House, feature: 'dashboard' },
-  { to: '/adagu', label: 'Adagu', icon: Handshake, feature: 'adagu' },
-  { to: '/gold-savings', label: 'Gold Savings', icon: PiggyBank, feature: 'gold_savings' },
-  { to: '/dues', label: 'Dues', icon: Wallet, feature: 'dues' },
-  { to: '/day-book', label: 'Day Book', icon: BookOpen, feature: 'daybook' },
-  { to: '/customers', label: 'Customers', icon: Users, feature: 'customers' },
-  { to: '/reports', label: 'Reports', icon: BarChart3, feature: 'reports' },
-  { to: '/users', label: 'Users', icon: UserCog, feature: 'users', adminOnly: true },
-  { to: '/settings', label: 'Settings', icon: Settings, feature: 'settings' },
-]
 
 function featureForPath(pathname: string): FeatureKey | 'users' | null {
   if (pathname.startsWith('/users')) return 'users'
@@ -67,19 +37,22 @@ function featureForPath(pathname: string): FeatureKey | 'users' | null {
 
 export function AppLayout() {
   const { shopName, appSubtitle, logoImagePath } = useShopBranding()
-  const { user, can, isAdmin, logout } = useAuth()
+  const { user, can, isAdmin, logout, refresh } = useAuth()
   const location = useLocation()
   const logoSrc = logoImagePath ? localImageSrc(logoImagePath, '') : ''
-  const visibleLinks = links.filter((link) => {
+  const allowedLinks = NAV_ITEMS.filter((link) => {
     if (!GOLD_SAVINGS_VISIBLE && link.feature === 'gold_savings') return false
     if (link.adminOnly || link.feature === 'users') return isAdmin
     return can(link.feature)
   })
+  // Each person's own order, saved with their login.
+  const visibleLinks = orderNavItems(allowedLinks, user?.navOrder ?? [])
   const required = featureForPath(location.pathname)
   const denied =
     (required === 'users' && !isAdmin) || (required !== null && required !== 'users' && !can(required))
 
   const [navOpen, setNavOpen] = useState(false)
+  const [arranging, setArranging] = useState(false)
 
   useEffect(() => {
     if (!navOpen) return
@@ -173,6 +146,18 @@ export function AppLayout() {
           <span className="sidebar-user">{user?.username}</span>
           <button
             type="button"
+            className="btn secondary sidebar-logout sidebar-arrange"
+            title="Arrange menu"
+            onClick={() => {
+              setNavOpen(false)
+              setArranging(true)
+            }}
+          >
+            <ArrowUpDown size={20} strokeWidth={1.75} aria-hidden />
+            <span className="sidebar-logout-label">Arrange menu</span>
+          </button>
+          <button
+            type="button"
             className="btn secondary sidebar-logout"
             onClick={() => void logout()}
           >
@@ -191,6 +176,16 @@ export function AppLayout() {
           <Outlet />
         </Suspense>
       </main>
+      {arranging ? (
+        <ArrangeMenuModal
+          items={visibleLinks}
+          onClose={() => setArranging(false)}
+          onSaved={async () => {
+            await refresh()
+            setArranging(false)
+          }}
+        />
+      ) : null}
     </div>
   )
 }

@@ -10,7 +10,7 @@ This edition is intentionally small: there is no cash/tax billing, no invoicing,
 - **Adagu** — pledge receipts list and the pledge editor (sanction, interest, extra loan, renew, redeem, auction, forfeit)
 - **Gold Savings** — dashboard, schemes, enrollment, accounts, collections, ledger, maturity payout, overdue aging, reports
 - **Dues** — Adagu-linked balances and manual customer dues
-- **Day Book** — cash wallets and bank accounts, expenses, daily cash count and close, bank statement checks
+- **Daily Ledger** — cash wallets and bank accounts, expenses, daily cash count and close, bank statement checks
 - **Customers** — customer records with pledges, scheme accounts and dues in the profile
 - **Reports** — Adagu/pledge reports and two customer reports
 - **Gold & Silver Rates** — daily metal rates used for valuation and Gold Savings payouts

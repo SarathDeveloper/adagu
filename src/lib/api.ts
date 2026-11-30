@@ -444,7 +444,11 @@ export const api = {
       })}`,
     ),
 
-  // ------------------------------------------------------------ Day Book
+  /** Save the signed-in person's sidebar order; an empty list resets it. */
+  saveNavOrder: (order: string[]) =>
+    request<User>('/api/auth/me/nav-order', { method: 'PUT', body: JSON.stringify({ order }) }),
+
+  // ------------------------------------------------------------ Daily Ledger
   getMoneyAccountOptions: () => request<MoneyAccountOptions>('/api/money-accounts'),
   getDayBookSetup: () => request<DayBookSetupState>('/api/day-book/setup'),
   setupDayBook: (input: {
@@ -529,8 +533,8 @@ export const api = {
   /** Returns where the file went: a path from the Save dialog, `null` if cancelled, or `'download'`. */
   downloadDayBookExcel: async (from: string, to: string): Promise<string | null> => {
     const response = await fetch(`/api/day-book/export${qs({ from, to })}`, { credentials: 'same-origin' })
-    if (!response.ok) throw new Error('Day Book export failed')
-    const filename = downloadName(response, `day-book-${from}-to-${to}.xlsx`)
+    if (!response.ok) throw new Error('Daily Ledger export failed')
+    const filename = downloadName(response, `daily-ledger-${from}-to-${to}.xlsx`)
     const blob = await response.blob()
     // The desktop window ignores browser downloads, so use its Save dialog.
     if (window.desktopAPI?.saveFile) {

@@ -271,7 +271,7 @@ export function setupDayBook(
     // Nothing was posted before this update was installed.
     throw new HttpError(
       400,
-      `The Day Book can start on ${displayDate(since)} at the earliest, when it was installed`,
+      `The Daily Ledger can start on ${displayDate(since)} at the earliest, when it was installed`,
     )
   }
   if (input.startDate > localTodayIso()) {
@@ -286,7 +286,7 @@ export function setupDayBook(
 
 function requireSetup(db: Database.Database): string {
   const start = dayBookStartDate(db)
-  if (!start) throw new HttpError(409, 'Set up the Day Book first')
+  if (!start) throw new HttpError(409, 'Set up the Daily Ledger first')
   return start
 }
 
@@ -396,7 +396,7 @@ function activeAccount(db: Database.Database, id: number): MoneyAccountRow {
 export function addManualEntry(db: Database.Database, input: ManualEntryInput): MoneyEntry[] {
   const start = requireSetup(db)
   if (input.entryDate < start) {
-    throw new HttpError(400, `The Day Book starts on ${displayDate(start)}`)
+    throw new HttpError(400, `The Daily Ledger starts on ${displayDate(start)}`)
   }
   if (input.entryDate > localTodayIso()) {
     throw new HttpError(400, 'An entry cannot be dated in the future')
@@ -865,7 +865,7 @@ export interface CloseDayInput {
 export function closeDay(db: Database.Database, input: CloseDayInput): DayBookDay {
   const start = requireSetup(db)
   if (input.date < start) {
-    throw new HttpError(400, `The Day Book starts on ${displayDate(start)}`)
+    throw new HttpError(400, `The Daily Ledger starts on ${displayDate(start)}`)
   }
   if (input.date > localTodayIso()) {
     throw new HttpError(400, 'A future day cannot be closed')
@@ -1074,7 +1074,7 @@ export function addStatementBalance(
   if (account.kind !== 'bank') throw new HttpError(400, 'Statement balances are for bank accounts')
   const start = requireSetup(db)
   if (input.statementDate < start) {
-    throw new HttpError(400, `The Day Book starts on ${displayDate(start)}`)
+    throw new HttpError(400, `The Daily Ledger starts on ${displayDate(start)}`)
   }
   const info = db
     .prepare(

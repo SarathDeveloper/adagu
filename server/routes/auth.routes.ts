@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { changePasswordSchema, loginSchema } from '@shared/schemas'
+import { changePasswordSchema, loginSchema, navOrderSchema } from '@shared/schemas'
 import { getDatabase } from '../db'
 import { asyncHandler, HttpError, parseBody } from '../lib/http'
 import { burnPasswordCheck, hashPasswordToHex, verifyPasswordAsync } from '../auth/password'
@@ -48,6 +48,24 @@ router.post(
     // no-store, but builds before that cached them for a year.
     res.setHeader('Clear-Site-Data', '"cache"')
     res.status(204).end()
+  }),
+)
+
+/** Save the signed-in person's own sidebar order. An empty list resets it. */
+router.put(
+  '/me/nav-order',
+  requireAuth,
+  asyncHandler((req, res) => {
+    const input = parseBody(navOrderSchema, req.body)
+    const db = getDatabase()
+    const userId = req.user!.id
+    db.prepare('UPDATE users SET nav_order = ? WHERE id = ?').run(
+      input.order.length ? JSON.stringify(input.order) : '',
+      userId,
+    )
+    const row = findUserById(db, userId)
+    if (!row) throw new HttpError(404, 'User not found')
+    res.json(mapUser(db, row))
   }),
 )
 

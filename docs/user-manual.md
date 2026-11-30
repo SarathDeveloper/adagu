@@ -96,7 +96,7 @@ The left sidebar is the same on every page. A user only sees the items an admini
 | **Adagu** | Pledge receipts and a new loan |
 | **Gold Savings** | Schemes, enrollments, collections, and payout |
 | **Dues** | Interest, extra cash, redeem, renew, and auction |
-| **Day Book** | Cash and bank balances, expenses, and the end-of-day cash count |
+| **Daily Ledger** | Cash and bank balances, expenses, and the end-of-day cash count |
 | **Customers** | Names, phones, and each customer's loans and schemes |
 | **Reports** | Adagu and customer lists you can export |
 | **Gold & Silver Rates** | The daily rates used for valuation and payout |
@@ -105,7 +105,9 @@ The left sidebar is the same on every page. A user only sees the items an admini
 
 **Adagu** has two tabs: **Receipts** and **New Adagu**.
 
-**Day Book** has three tabs: **Day**, **Accounts**, and **History**.
+**Arrange menu**, at the bottom of the sidebar above **Sign out**, lets each person put the sidebar in their own order: drag the items, or use the arrows, then click **Save order**. The order is kept with that person's login. **Reset to default** puts it back.
+
+**Daily Ledger** has three tabs: **Day**, **Accounts**, and **History**.
 
 **Gold Savings** has nine tabs: **Dashboard**, **Schemes**, **Enroll**, **Accounts**, **Collections**, **Ledger**, **Maturity**, **Overdue**, and **Reports**.
 
@@ -238,16 +240,16 @@ Only the latest payment on an **Active** or **Redeemed** loan can be undone, and
 
 ---
 
-## 8. Day Book — cash, banks and the daily close
+## 8. Daily Ledger — cash, banks and the daily close
 
-The Day Book records every rupee that comes in or goes out, in the place it actually went: a **cash wallet** (the counter drawer, a locker) or a **bank account**. You do not type loans or collections here; they arrive by themselves from the counter windows.
+The Daily Ledger records every rupee that comes in or goes out, in the place it actually went: a **cash wallet** (the counter drawer, a locker) or a **bank account**. You do not type loans or collections here; they arrive by themselves from the counter windows.
 
 ### Set it up (administrator, once)
 
-1. Open **Day Book**. The page is **Set up the Day Book**.
+1. Open **Daily Ledger**. The page is **Set up the Daily Ledger**.
 2. **Counter Cash** is already there. Click **Add bank account** for each bank the shop uses (UPI, card and bank payments land in these). Click **Add cash wallet** for a second drawer or the locker.
 3. Type the **Opening balance** of each account: what it holds at the start of the first day.
-4. Choose the **Start date** and click **Start the Day Book**.
+4. Choose the **Start date** and click **Start the Daily Ledger**.
 
 Until this is done, cash collections are still recorded in **Counter Cash**, but UPI and bank payments are not tracked.
 
@@ -292,9 +294,9 @@ A Gold Savings collection that covers several installments shows as one line (fo
 2. Click **Close day** and type the **Counted** amount for each wallet. The window shows **Tallies**, **₹… short** or **₹… excess**.
 3. Add a note if something is off, then click **Close day**.
 
-The short or excess is recorded, and the next day opens with the counted cash. Money cannot be dated before the Day Book's start date either: use today's date for anything taken or paid now. A closed day is **locked**: nothing can be collected, backdated, undone or reversed on it. An administrator can click **Reopen**, give a reason, correct the entry, and close the day again. Who closed and reopened it, and why, is kept under **Close history**.
+The short or excess is recorded, and the next day opens with the counted cash. Money cannot be dated before the Daily Ledger's start date either: use today's date for anything taken or paid now. A closed day is **locked**: nothing can be collected, backdated, undone or reversed on it. An administrator can click **Reopen**, give a reason, correct the entry, and close the day again. Who closed and reopened it, and why, is kept under **Close history**.
 
-**Print** gives an A4 Day Book sheet with signature lines; **Excel** downloads the day's entries.
+**Print** gives an A4 Daily Ledger sheet with signature lines; **Excel** downloads the day's entries.
 
 ### Accounts: balances and bank checks
 
@@ -517,7 +519,7 @@ After that, encrypted files end in `.pdenc`. **Restore from File** on this compu
 
 1. Under **Add New User**, enter **Username** and **Temporary Password**.
 2. Set **Role** to **Staff** or **Admin**.
-3. For a staff user, tick the areas they may open: **Dashboard**, **Adagu**, **Customers**, **Dues**, **Reports**, **Day Book**, **Settings**, and **Gold Savings**. Give **Day Book** to the person who closes the counter each evening; staff without it can still choose accounts in the money windows.
+3. For a staff user, tick the areas they may open: **Dashboard**, **Adagu**, **Customers**, **Dues**, **Reports**, **Daily Ledger**, **Settings**, and **Gold Savings**. Give **Daily Ledger** to the person who closes the counter each evening; staff without it can still choose accounts in the money windows.
 4. Click **Create user**.
 
 The new person signs in with the temporary password and is sent to **Change password** before they can work.
@@ -542,7 +544,7 @@ Printing always opens a preview first. Use the system print dialog to print or s
 | After **Cancel account & refund** | Cancellation refund voucher |
 | **Print call list** on **Overdue** | Overdue call list |
 | **Test Print** in **Settings → Adagu Settings** | Sample Adagu receipt, with no customer |
-| **Print** on **Day Book** | The day's balances, totals and entries |
+| **Print** on **Daily Ledger** | The day's balances, totals and entries |
 
 ---
 
@@ -555,5 +557,5 @@ Printing always opens a preview first. Use the system print dialog to print or s
 5. Customer paying off and taking the gold: **Dues → Redeem → Full redeem → Release receipt**.
 6. Scheme installment: **Gold Savings → Collections → Collect next installment → Record payment**.
 7. Scheme finished: **Gold Savings → Maturity → Pay out … → Pay out**, then print the **Payout voucher**.
-8. Expenses during the day: **Day Book → Add entry → Expense**.
-9. Evening: count the drawer, then **Day Book → Close day**.
+8. Expenses during the day: **Daily Ledger → Add entry → Expense**.
+9. Evening: count the drawer, then **Daily Ledger → Close day**.

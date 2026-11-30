@@ -39,7 +39,7 @@ function counterCashId(): number {
   ).id
 }
 
-async function createCustomer(name = 'Day Book Customer'): Promise<number> {
+async function createCustomer(name = 'Daily Ledger Customer'): Promise<number> {
   const res = await getTestAgent()
     .post('/api/customers')
     .send({ name, phone: uniqueCustomerPhone(), address: 'Salem' })
@@ -107,7 +107,7 @@ async function day(date = TODAY): Promise<DayBookDay> {
   return res.body
 }
 
-describe('Day Book', () => {
+describe('Daily Ledger', () => {
   useFrozenToday(TODAY)
   useIntegrationEnv()
 
@@ -306,7 +306,7 @@ describe('Day Book', () => {
       .send({ effectiveDate: YESTERDAY, gold22k: 10000, gold24k: 11000, silverFine: 100 })
     expect(rate.status).toBe(200)
     const scheme = await getTestAgent().post('/api/gold-savings/schemes').send({
-      name: 'Day Book Scheme',
+      name: 'Daily Ledger Scheme',
       monthlyAmount: 2000,
       durationMonths: 11,
       purity: '22K',
@@ -549,7 +549,7 @@ describe('Day Book', () => {
       .post(`/api/pledges/${pledgeId}/collect`)
       .send({ collectedDate: YESTERDAY, amount: 10, mode: 'cash' })
     expect(early.status).toBe(409)
-    expect(early.body.error).toMatch(/Day Book starts on/)
+    expect(early.body.error).toMatch(/Daily Ledger starts on/)
 
     // Correcting history that sits before the book is still allowed.
     const undo = await getTestAgent().delete(`/api/pledges/${pledgeId}/payments/latest`)

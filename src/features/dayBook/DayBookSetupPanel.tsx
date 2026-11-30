@@ -48,10 +48,10 @@ export function DayBookSetupPanel({
       })
       await api.setupDayBook({ startDate, openingBalances })
       refreshMoneyAccountOptions()
-      showToast('Day Book is ready', 'success')
+      showToast('Daily Ledger is ready', 'success')
       await onDone()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not set up the Day Book')
+      setError(err instanceof Error ? err.message : 'Could not set up the Daily Ledger')
     } finally {
       setBusy(false)
     }
@@ -69,7 +69,7 @@ export function DayBookSetupPanel({
   return (
     <div className="app-page day-book-setup">
       <PageHeader
-        title="Set up the Day Book"
+        title="Set up the Daily Ledger"
         subtitle="Every loan paid out, every collection and every expense will be posted to one of these accounts."
       />
       {error ? (
@@ -140,7 +140,7 @@ export function DayBookSetupPanel({
       <section className="card padded">
         <h2 className="settings-section-title">2. First day</h2>
         <p className="muted">
-          The Day Book starts on this date. It can be any day from {formatDisplayDate(setup.installedOn)} (when this
+          The Daily Ledger starts on this date. It can be any day from {formatDisplayDate(setup.installedOn)} (when this
           update was installed) to today.
         </p>
         <div className="form-grid">
@@ -158,7 +158,7 @@ export function DayBookSetupPanel({
         </div>
         <div className="modal-actions">
           <button type="button" className="btn" disabled={busy} onClick={() => void finish()}>
-            {busy ? 'Starting…' : 'Start the Day Book'}
+            {busy ? 'Starting…' : 'Start the Daily Ledger'}
           </button>
         </div>
       </section>

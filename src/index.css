@@ -11241,7 +11241,7 @@ kbd {
   font-size: 0.875rem;
 }
 
-/* ---------- Day Book account picker in money windows ---------- */
+/* ---------- Daily Ledger account picker in money windows ---------- */
 .money-account-problem {
   margin: 0.5rem 0 0;
   padding: 0.5rem 0.75rem;
@@ -11255,7 +11255,7 @@ select.input[aria-invalid='true'] {
   border-color: var(--warning);
 }
 
-/* ---------- Day Book ---------- */
+/* ---------- Daily Ledger ---------- */
 .day-book-page > .card,
 .day-book-page > .data-table,
 .day-book-setup > .card {
@@ -11465,4 +11465,50 @@ select.input[aria-invalid='true'] {
 }
 .auction-surplus-owed {
   color: var(--warning);
+}
+
+/* ---------- Arrange menu (per-user sidebar order) ---------- */
+.sidebar .sidebar-arrange {
+  margin: 0;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--sidebar-muted);
+}
+.sidebar .sidebar-arrange:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--sidebar-text);
+}
+.arrange-menu-list {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+.arrange-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  cursor: grab;
+  user-select: none;
+}
+.arrange-menu-item.dragging {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  opacity: 0.85;
+}
+.arrange-menu-grip {
+  color: var(--text-muted);
+}
+.arrange-menu-label {
+  flex: 1;
+  font-weight: 500;
+}
+.modal-actions .arrange-menu-reset {
+  margin-right: auto;
 }

@@ -295,12 +295,12 @@ function insertPayment(
   return loadDueEntry(db, id)
 }
 
-/** Post a manual (non-Adagu) dues payment to the Day Book. */
+/** Post a manual (non-Adagu) dues payment to the Daily Ledger. */
 function postDuePayment(
   db: Database.Database,
   dueId: number,
   accountId?: number | null,
-  /** Editing history: an entry dated before the Day Book start stays out of it. */
+  /** Editing history: an entry dated before the Daily Ledger start stays out of it. */
   historyEdit = false,
 ): void {
   const row = db

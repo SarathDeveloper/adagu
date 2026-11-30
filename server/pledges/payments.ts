@@ -49,7 +49,7 @@ export type RecordPledgePaymentInput = {
   closeWhenSettled?: boolean
   /** Allow recording on a forfeited (auctioned) pledge, e.g. auction shortfall. */
   allowForfeited?: boolean
-  /** Day Book account the money landed in. */
+  /** Daily Ledger account the money landed in. */
   accountId?: number | null
 }
 
@@ -314,7 +314,7 @@ export function deleteLatestPledgePayment(
      WHERE released_payment_id = ?`,
   ).run(row.id)
 
-  // Refuses when the money sits on a closed Day Book day.
+  // Refuses when the money sits on a closed Daily Ledger day.
   removePostings(db, 'pledge_payment', row.id)
   db.prepare('DELETE FROM customer_dues WHERE pledge_payment_id = ?').run(row.id)
   db.prepare('DELETE FROM pledge_payments WHERE id = ?').run(row.id)

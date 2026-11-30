@@ -121,7 +121,7 @@ export function AddEntryModal({
 
   return (
     <Modal
-      title={editing ? 'Edit Day Book entry' : 'Add Day Book entry'}
+      title={editing ? 'Edit Daily Ledger entry' : 'Add Daily Ledger entry'}
       onClose={onClose}
       busy={busy}
       entry

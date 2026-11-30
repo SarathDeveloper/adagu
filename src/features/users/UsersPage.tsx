@@ -34,7 +34,7 @@ const FEATURE_LABELS: Record<FeatureKey, string> = {
   reports: 'Reports',
   settings: 'Settings',
   gold_savings: 'Gold Savings',
-  daybook: 'Day Book',
+  daybook: 'Daily Ledger',
 }
 
 const VISIBLE_FEATURE_KEYS = FEATURE_KEYS.filter(

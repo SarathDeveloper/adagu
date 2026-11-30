@@ -71,7 +71,7 @@ export function DayBookAccountsPage() {
     <div className="app-page day-book-page">
       <PageHeader
         title="Accounts"
-        subtitle={`Balances today. The Day Book started on ${formatDisplayDate(setup.startDate ?? '')}.`}
+        subtitle={`Balances today. The Daily Ledger started on ${formatDisplayDate(setup.startDate ?? '')}.`}
         actions={
           isAdmin ? (
             <div className="page-header-actions">

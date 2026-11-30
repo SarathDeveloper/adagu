@@ -1,5 +1,5 @@
 /**
- * Day Book: named money accounts (cash wallets and bank accounts), the
+ * Daily Ledger: named money accounts (cash wallets and bank accounts), the
  * postings every money movement writes to them, and the daily close.
  */
 
@@ -28,7 +28,7 @@ export type MoneyCategory =
   | 'transfer_out'
   | 'cash_adjustment'
 
-/** Entries a person types on the Day Book screen. */
+/** Entries a person types on the Daily Ledger screen. */
 export type ManualMoneyKind = 'expense' | 'other_income' | 'owner_in' | 'owner_out' | 'transfer'
 
 export const MANUAL_MONEY_KINDS: ManualMoneyKind[] = [
@@ -103,7 +103,7 @@ export interface MoneyAccountOption {
 }
 
 export interface MoneyAccountOptions {
-  /** True once an admin has set the Day Book up. Pickers are required then. */
+  /** True once an admin has set the Daily Ledger up. Pickers are required then. */
   setupDone: boolean
   accounts: MoneyAccountOption[]
 }
@@ -131,7 +131,7 @@ export interface MoneyEntry {
   /** Set when a typed entry was corrected after it was saved. */
   editedByName: string
   editedAt: string | null
-  /** Only manual entries on an open day can be changed or deleted from the Day Book. */
+  /** Only manual entries on an open day can be changed or deleted from the Daily Ledger. */
   deletable: boolean
 }
 

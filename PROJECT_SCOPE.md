@@ -32,12 +32,14 @@ This edition ships separately from the full JewelTrackerPro: its own product nam
 2. Adagu (top tabs: Receipts / New Adagu)
 3. Gold Savings (top tabs: Dashboard, Schemes, Enroll, Accounts, Collections, Ledger, Maturity, Overdue, Reports)
 4. Dues
-5. Day Book (top tabs: Day / Accounts / History)
+5. Daily Ledger (top tabs: Day / Accounts / History)
 6. Customers
 7. Reports
 8. Gold & Silver Rates
 9. Users (admin only)
 10. Settings
+
+That is the default order. **Arrange menu** (sidebar footer) lets each person reorder the items they can see; the order is saved per user in `users.nav_order` (migration 074, `PUT /api/auth/me/nav-order`), because the desktop webview clears browser storage on every start.
 
 Retired paths still resolve: `/billing/*` and `/invoices/*` redirect to `/adagu`; `/inventory/*`, `/products`, `/stock`, `/suppliers` and `/inwards/*` redirect to `/dashboard`.
 
@@ -204,7 +206,7 @@ The customer money ledger, Adagu-only in this edition (no tab switcher).
 
 ---
 
-## 6a. Day Book
+## 6a. Daily Ledger
 
 Every money movement is posted to a named **money account**: a cash wallet (`Counter Cash` exists from migration 072 and is the default cash wallet) or a bank account. Postings live in `money_entries` and are written by `server/dayBook/postings.ts` inside the same transaction as the money event, so they cannot drift.
 
@@ -327,7 +329,7 @@ Print documents are a separate, small `print.html` entry so a preview frame neve
 | `/print/gs-refund/:id` | Gold Savings refund voucher |
 | `/print/gs-call-list` | Overdue call list (bucket filter) |
 | `/print/gs-payout/:id` | Maturity payout voucher |
-| `/print/day-book/:date` | Day Book sheet for one day |
+| `/print/day-book/:date` | Daily Ledger sheet for one day |
 | `/print/sample/adagu` | Settings sample template |
 
 On Windows previews render in an iframe; on macOS the app prints through the native webview.

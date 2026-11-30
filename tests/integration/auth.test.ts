@@ -109,4 +109,19 @@ describe('auth and permissions', () => {
     expect(updated.status).toBe(200)
     expect(updated.body.features).toEqual(['customers', 'dues'])
   })
+
+  it('saves each sidebar order with the login that made it', async () => {
+    const saved = await getTestAgent().put('/api/auth/me/nav-order').send({ order: ['daybook', 'dues', 'dashboard'] })
+    expect(saved.status).toBe(200)
+    expect(saved.body.navOrder).toEqual(['daybook', 'dues', 'dashboard'])
+    expect((await getTestAgent().get('/api/auth/me')).body.navOrder).toEqual(['daybook', 'dues', 'dashboard'])
+
+    const twice = await getTestAgent().put('/api/auth/me/nav-order').send({ order: ['dues', 'dues'] })
+    expect(twice.status).toBe(400)
+    const odd = await getTestAgent().put('/api/auth/me/nav-order').send({ order: ['Drop Table'] })
+    expect(odd.status).toBe(400)
+
+    const reset = await getTestAgent().put('/api/auth/me/nav-order').send({ order: [] })
+    expect(reset.body.navOrder).toEqual([])
+  })
 })
