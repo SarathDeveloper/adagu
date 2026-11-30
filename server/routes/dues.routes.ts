@@ -19,7 +19,7 @@ import type {
 } from '@shared/types'
 import type Database from 'better-sqlite3'
 import { getDatabase } from '../db'
-import { postingsForSource, postMoney, removePostings } from '../dayBook/postings'
+import { dayBookStartDate, postingsForSource, postMoney, removePostings } from '../dayBook/postings'
 import { refreshActivePledgeDues } from '../dues/pledgeSync'
 import { userHasFeature } from '../auth/middleware'
 import { asyncHandler, HttpError, parseBody, parseIdParam } from '../lib/http'
@@ -296,7 +296,13 @@ function insertPayment(
 }
 
 /** Post a manual (non-Adagu) dues payment to the Day Book. */
-function postDuePayment(db: Database.Database, dueId: number, accountId?: number | null): void {
+function postDuePayment(
+  db: Database.Database,
+  dueId: number,
+  accountId?: number | null,
+  /** Editing history: an entry dated before the Day Book start stays out of it. */
+  historyEdit = false,
+): void {
   const row = db
     .prepare(
       `SELECT d.entry_date, d.amount, d.mode, d.note, COALESCE(c.name, '') AS name
@@ -307,6 +313,8 @@ function postDuePayment(db: Database.Database, dueId: number, accountId?: number
     | { entry_date: string; amount: number; mode: string | null; note: string; name: string }
     | undefined
   if (!row) return
+  const start = dayBookStartDate(db)
+  if (historyEdit && start && row.entry_date < start) return
   postMoney(db, {
     date: row.entry_date,
     mode: row.mode || 'cash',
@@ -434,7 +442,7 @@ router.put(
              mode = CASE WHEN ? = 'payment' THEN COALESCE(mode, 'cash') ELSE mode END
          WHERE id = ?`,
       ).run(input.entryDate, input.kind, input.amount, input.note, input.kind, input.id)
-      if (input.kind === 'payment') postDuePayment(db, input.id, previous?.account_id)
+      if (input.kind === 'payment') postDuePayment(db, input.id, previous?.account_id, true)
       return loadDueEntry(db, input.id)
     })
     res.json(tx())

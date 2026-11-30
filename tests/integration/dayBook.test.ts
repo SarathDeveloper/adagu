@@ -433,6 +433,31 @@ describe('Day Book', () => {
     expect(postings('due_collection')).toHaveLength(0)
   })
 
+  it('refuses new money dated before the start date once set up', async () => {
+    const pledgeId = await createPledge(await createCustomer(), { pledgeDate: YESTERDAY })
+    await getTestAgent().post(`/api/pledges/${pledgeId}/sanction`).send({})
+    await getTestAgent()
+      .post(`/api/pledges/${pledgeId}/collect`)
+      .send({ collectedDate: YESTERDAY, amount: 50, mode: 'cash' })
+    await setUp(TODAY, 0)
+
+    // It would land outside every balance and the evening count would not tally.
+    const early = await getTestAgent()
+      .post(`/api/pledges/${pledgeId}/collect`)
+      .send({ collectedDate: YESTERDAY, amount: 10, mode: 'cash' })
+    expect(early.status).toBe(409)
+    expect(early.body.error).toMatch(/Day Book starts on/)
+
+    // Correcting history that sits before the book is still allowed.
+    const undo = await getTestAgent().delete(`/api/pledges/${pledgeId}/payments/latest`)
+    expect(undo.status).toBe(200)
+
+    const today = await getTestAgent()
+      .post(`/api/pledges/${pledgeId}/collect`)
+      .send({ collectedDate: TODAY, amount: 10, mode: 'cash' })
+    expect(today.status).toBe(200)
+  })
+
   it('refuses a start date before the install date and only deletes manual entries', async () => {
     setShopSetting(getDatabase(), 'day_book_installed_on', TODAY)
     const early = await getTestAgent().post('/api/day-book/setup').send({ startDate: YESTERDAY })

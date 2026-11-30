@@ -55,6 +55,22 @@ export function assertDayOpen(db: Database.Database, date: string): void {
   }
 }
 
+/**
+ * Throws when new money would land outside the book: on a closed day, or (once
+ * the Day Book is set up) before its start date, where it would silently drop
+ * out of every balance and the evening count would not tally.
+ */
+export function assertDayWritable(db: Database.Database, date: string): void {
+  const start = dayBookStartDate(db)
+  if (start && date < start) {
+    throw new HttpError(
+      409,
+      `The Day Book starts on ${displayDate(start)}. Use a date on or after it for money taken or paid now.`,
+    )
+  }
+  assertDayOpen(db, date)
+}
+
 export function loadMoneyAccountRow(db: Database.Database, id: number): MoneyAccountRow | undefined {
   return db.prepare(`SELECT * FROM money_accounts WHERE id = ?`).get(id) as
     | MoneyAccountRow
@@ -191,7 +207,7 @@ export function postMoney(db: Database.Database, input: PostMoneyInput): number 
   if (amount <= EPSILON) return null
   const account = resolveMoneyAccount(db, input.mode, input.accountId)
   if (!account) return null
-  assertDayOpen(db, input.date)
+  assertDayWritable(db, input.date)
   return insertEntry(db, account, input, amount)
 }
 
@@ -203,7 +219,7 @@ export function postToAccount(
 ): number | null {
   const amount = roundMoney(input.amount)
   if (amount <= EPSILON) return null
-  assertDayOpen(db, input.date)
+  assertDayWritable(db, input.date)
   return insertEntry(db, account, input, amount)
 }
 

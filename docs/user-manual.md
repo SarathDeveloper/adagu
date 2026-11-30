@@ -286,7 +286,7 @@ A transfer is not money in or out; it only moves money between the shop's own ac
 2. Click **Close day** and type the **Counted** amount for each wallet. The window shows **Tallies**, **₹… short** or **₹… excess**.
 3. Add a note if something is off, then click **Close day**.
 
-The short or excess is recorded, and the next day opens with the counted cash. A closed day is **locked**: nothing can be collected, backdated, undone or reversed on it. An administrator can click **Reopen**, give a reason, correct the entry, and close the day again. Who closed and reopened it, and why, is kept under **Close history**.
+The short or excess is recorded, and the next day opens with the counted cash. Money cannot be dated before the Day Book's start date either: use today's date for anything taken or paid now. A closed day is **locked**: nothing can be collected, backdated, undone or reversed on it. An administrator can click **Reopen**, give a reason, correct the entry, and close the day again. Who closed and reopened it, and why, is kept under **Close history**.
 
 **Print** gives an A4 Day Book sheet with signature lines; **Excel** downloads the day's entries.
 

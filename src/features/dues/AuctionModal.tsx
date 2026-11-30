@@ -97,11 +97,15 @@ export function AuctionModal({
         ])
         if (!active) return
         setNotice(noticeRow)
-        setAuctionDate((current) =>
-          current && current !== localTodayIso()
-            ? current
-            : noticeRow?.auctionEligibleDate ?? current,
-        )
+        // Default to today: the sale money reaches the drawer today, and the Day
+        // Book files it on this date. Only a notice period that has not ended
+        // yet moves it forward to the first day the auction is allowed.
+        setAuctionDate((current) => {
+          const today = localTodayIso()
+          if (current && current !== today) return current
+          const eligible = noticeRow?.auctionEligibleDate
+          return eligible && eligible > today ? eligible : today
+        })
         setSaleAmount((current) => current || summary.remaining)
       } catch {
         // The modal still works with the summary numbers if these fail.
