@@ -20,6 +20,18 @@ type DesktopAPI = {
   exportFullBackup: () => Promise<DesktopExportResult>
   exportExcel: () => Promise<DesktopExportResult>
   savePdf: (bytes: Uint8Array, defaultFilename: string) => Promise<DesktopExportResult>
+  /** Shop name and icon on the title bar and taskbar. Missing on older shells. */
+  setWindowBranding?: (
+    title: string,
+    icon: { rgba: Uint8Array; width: number; height: number } | null,
+  ) => Promise<void>
+  /** Save bytes through the native Save dialog. Missing on shells older than the Day Book. */
+  saveFile?: (
+    bytes: Uint8Array,
+    defaultFilename: string,
+    filterName: string,
+    extension: string,
+  ) => Promise<DesktopExportResult>
   chooseBackupFolder: () => Promise<string | null>
   getAppVersion: () => Promise<string>
   platform: string

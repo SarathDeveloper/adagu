@@ -526,16 +526,29 @@ export const api = {
   getDayBookExpenses: (query: { from?: string; to?: string } = {}) =>
     request<DayBookExpenseSummary>(`/api/day-book/expenses${qs(query)}`),
   getExpenseHeads: () => request<string[]>('/api/day-book/expense-heads'),
-  downloadDayBookExcel: async (from: string, to: string) => {
+  /** Returns where the file went: a path from the Save dialog, `null` if cancelled, or `'download'`. */
+  downloadDayBookExcel: async (from: string, to: string): Promise<string | null> => {
     const response = await fetch(`/api/day-book/export${qs({ from, to })}`, { credentials: 'same-origin' })
     if (!response.ok) throw new Error('Day Book export failed')
+    const filename = downloadName(response, `day-book-${from}-to-${to}.xlsx`)
     const blob = await response.blob()
+    // The desktop window ignores browser downloads, so use its Save dialog.
+    if (window.desktopAPI?.saveFile) {
+      const result = await window.desktopAPI.saveFile(
+        new Uint8Array(await blob.arrayBuffer()),
+        filename,
+        'Excel workbook',
+        'xlsx',
+      )
+      return result.canceled ? null : (result.filePath ?? filename)
+    }
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = downloadName(response, `day-book-${from}-to-${to}.xlsx`)
+    link.download = filename
     link.click()
     URL.revokeObjectURL(url)
+    return 'download'
   },
 
   getBackupStatus: () => request<BackupStatus>('/api/backup/status'),

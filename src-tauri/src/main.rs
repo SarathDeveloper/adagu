@@ -515,6 +515,33 @@ fn write_backup_file(
     })
 }
 
+/// Puts the shop's own name and logo (or initials) on the title bar and the
+/// taskbar instead of the product's. The page draws the icon and sends its
+/// pixels, so any logo format the page can show works here too.
+#[tauri::command]
+fn set_window_branding(
+    window: tauri::WebviewWindow,
+    title: String,
+    rgba: Option<Vec<u8>>,
+    width: Option<u32>,
+    height: Option<u32>,
+) -> Result<(), String> {
+    let title = title.trim();
+    window
+        .set_title(if title.is_empty() { "PawnDesk" } else { title })
+        .map_err(|error| error.to_string())?;
+    if let (Some(rgba), Some(width), Some(height)) = (rgba, width, height) {
+        let expected = (width as usize) * (height as usize) * 4;
+        if width == 0 || height == 0 || width > 256 || height > 256 || rgba.len() != expected {
+            return Err("The window icon must be an image up to 256 pixels square".to_string());
+        }
+        window
+            .set_icon(tauri::image::Image::new_owned(rgba, width, height))
+            .map_err(|error| error.to_string())?;
+    }
+    Ok(())
+}
+
 /// Opens a `/print/*` route in its own native window so it can be printed
 /// through the webview's own print panel. macOS (WKWebView) does not reliably
 /// honour `iframe.contentWindow.print()`, which the in-app preview relies on.
@@ -600,7 +627,8 @@ fn main() {
             choose_backup_folder,
             write_backup_file,
             open_print_window,
-            print_webview
+            print_webview,
+            set_window_branding
         ])
         .setup(|app| {
             if updater_configured(app.handle()) {

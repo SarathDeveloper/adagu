@@ -121,6 +121,20 @@
       await invoke('write_backup_file', { path: path, bytes: bytes });
       return { canceled: false, filePath: path };
     },
+    // Any export the app builds in the page (Day Book Excel, and so on): the
+    // webview does not save browser-style downloads, so ask where, then write.
+    saveFile: async function (bytes, defaultFilename, filterName, extension) {
+      var path = await invoke('choose_backup_path', {
+        defaultFilename: defaultFilename,
+        filterName: filterName,
+        extension: extension,
+      });
+      if (!path) {
+        return { canceled: true };
+      }
+      await invoke('write_backup_file', { path: path, bytes: Array.from(bytes) });
+      return { canceled: false, filePath: path };
+    },
     chooseBackupFolder: function () {
       return invoke('choose_backup_folder');
     },
@@ -135,6 +149,16 @@
       }
       await invoke('write_backup_file', { path: path, bytes: Array.from(bytes) });
       return { canceled: false, filePath: path };
+    },
+    // The shop's name and icon on the title bar and taskbar. `icon` is
+    // { rgba: Uint8Array, width, height } drawn by the page, or null.
+    setWindowBranding: function (title, icon) {
+      return invoke('set_window_branding', {
+        title: title,
+        rgba: icon ? Array.from(icon.rgba) : null,
+        width: icon ? icon.width : null,
+        height: icon ? icon.height : null,
+      });
     },
     openPrintWindow: function (path) {
       return invoke('open_print_window', { path: path });

@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api } from '../../lib/api'
 import { GOLD_SAVINGS_VISIBLE } from '../goldSavings/visibility'
+import { applyDesktopWindowBranding } from './windowBranding'
 
 export const DEFAULT_APP_SUBTITLE = 'Adagu & Gold Savings'
 const HIDDEN_GOLD_SAVINGS_SUBTITLE = 'Adagu'
@@ -78,6 +79,12 @@ export function ShopBrandingProvider({ children }: { children: ReactNode }) {
       cancelled = true
     }
   }, [refresh])
+
+  // Desktop: the title bar and taskbar follow the shop's name and logo.
+  useEffect(() => {
+    if (!ready) return
+    void applyDesktopWindowBranding(shopName, logoImagePath)
+  }, [ready, shopName, logoImagePath])
 
   const value = useMemo(
     () => ({

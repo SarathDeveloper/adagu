@@ -470,6 +470,8 @@ This tab has two cards.
 - **Print images and lines:** **Business Logo**, **Signature Image**, **BIS Logo**, **QR Code**, **Proprietor line 1**, **Proprietor line 2**, **Proprietor line 3**, **Promo line**
 - **Gold Savings passbook:** **Passbook banner**, **Passbook side image**
 
+On the desktop app, the window's title bar and taskbar show the **Shop Name** and the **Business Logo** instead of PawnDesk's. With no logo, they show the shop's initials. They change as soon as you save.
+
 **Adagu Settings** — the second card. Click **Save Changes** here too. **Test Print** opens a sample Adagu receipt so you can check the layout before a customer is waiting.
 
 - **Pawnbroker licence no.**

@@ -101,7 +101,8 @@ export function DayBookDayPage() {
 
   async function exportExcel() {
     try {
-      await api.downloadDayBookExcel(date, date)
+      const saved = await api.downloadDayBookExcel(date, date)
+      if (saved && saved !== 'download') showToast(`Saved to ${saved}`, 'success')
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Export failed', 'error')
     }
